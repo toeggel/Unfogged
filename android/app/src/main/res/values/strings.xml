@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Unfogged</string>
+    <string name="title_activity_main">Unfogged</string>
+    <string name="package_name">com.unfogged.app</string>
+    <string name="custom_url_scheme">com.unfogged.app</string>
+</resources>
