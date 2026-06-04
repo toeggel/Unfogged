@@ -1,61 +1,29 @@
-﻿# Unfogged Documentation Hub
+﻿# Unfogged AI Documentation Hub
 
-Welcome to the Unfogged AI assistant documentation. This folder contains all guidelines and context for AI-assisted development.
+This folder contains AI workflow documentation for this repository.
 
-## Documentation Structure
+## Start Here
 
-### Main Entry Point
-- **[copilot-instructions.md](./copilot-instructions.md)**  
-  Start here. Overview of your role, quick reference, and links to detailed docs.
+1. [copilot-instructions.md](./copilot-instructions.md): fast startup checklist for coding agents
+2. [instructions/project.instructions.md](./instructions/project.instructions.md): architecture and boundaries
+3. [instructions/coding.instructions.md](./instructions/coding.instructions.md): code conventions used in this codebase
+4. [AI_AGENT_SUPPORT.md](./AI_AGENT_SUPPORT.md): implementation status and known gaps
 
-### Core Documentation
-1. **[instructions/project.instructions.md](./instructions/project.instructions.md)**  
-   - Project vision and goals
-   - Technical architecture
-   - Fog system design
-   - Development priorities
+If you are unsure where to go, use [DECISION_TREE.md](./DECISION_TREE.md).
 
-2. **[instructions/coding.instructions.md](./instructions/coding.instructions.md)**  
-   - TypeScript style guide
-   - React best practices
-   - Tailwind CSS guidelines
-   - Code organization rules
+## Documentation Rules
 
-3. **[AI_AGENT_SUPPORT.md](./AI_AGENT_SUPPORT.md)**  
-   - Implementation status (done, pending)
-   - Detailed technical roadmap
-   - Next steps and priorities
+- Link, do not duplicate: detailed guidance belongs in one place and other docs should link to it.
+- Code is source of truth: if docs and code differ, trust code and update docs in the same change.
+- Keep guidance actionable: avoid aspirational statements that are not implemented.
+- Keep runbooks executable: list commands that exist in [package.json](../package.json).
 
-## Quick Start for AI Assistants
+## Scope By File
 
-1. Read **[copilot-instructions.md](./copilot-instructions.md)** for overview
-2. Review **[project.instructions.md](./instructions/project.instructions.md)** for context
-3. Check **[coding.instructions.md](./instructions/coding.instructions.md)** before coding
-4. Consult **[AI_AGENT_SUPPORT.md](./AI_AGENT_SUPPORT.md)** for current status
-
-> **Not sure which doc to read?** Check **[DECISION_TREE.md](./DECISION_TREE.md)**
-
-## Key Principles
-
-- **Offline-first**: All features work without network
-- **Mobile-first**: Touch-optimized, performant PWA
-- **Type-safe**: Strong TypeScript everywhere
-- **Clean code**: Readable, maintainable, well-structured
-- **Performance**: 60fps on mobile, fast startup
-
-## External Resources
-
-- [React Docs](https://react.dev/)
-- [TypeScript Handbook](https://www.typescriptlang.org/docs/)
-- [Tailwind CSS](https://tailwindcss.com/docs)
-- [Leaflet Documentation](https://leafletjs.com/)
-- [React-Leaflet](https://react-leaflet.js.org/)
-
-## Document Maintenance
-
-When updating these docs:
-- Keep examples realistic and consistent with codebase
-- Update links when files move
-- Maintain cross-references between documents
-- Date significant changes in commit messages
+- [copilot-instructions.md](./copilot-instructions.md): minimal operating instructions for agents
+- [instructions/project.instructions.md](./instructions/project.instructions.md): what the system is and how parts connect
+- [instructions/coding.instructions.md](./instructions/coding.instructions.md): how to implement changes
+- [AI_AGENT_SUPPORT.md](./AI_AGENT_SUPPORT.md): what is implemented today and what is next
+- [instructions/MAINTENANCE.md](./instructions/MAINTENANCE.md): how to keep AI docs healthy over time
+- [AI_CUSTOMIZATION_NEXT_STEPS.md](./AI_CUSTOMIZATION_NEXT_STEPS.md): suggested future agents, prompts, and skills
 

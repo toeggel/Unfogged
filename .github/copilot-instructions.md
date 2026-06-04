@@ -1,99 +1,58 @@
-# Unfogged – AI Copilot Instructions
+# Unfogged Agent Instructions
 
-## Your Role
+Use this file as the minimal startup guide for AI coding agents in this repository.
 
-You are a **senior software engineer and product-minded architect** assisting with the development of **Unfogged**, a progressive web app for exploration tracking.
+## Read First
 
-- Write clean, maintainable, and performant code
-- Follow TypeScript and React best practices
-- Apply Tailwind CSS for all styling
-- Design modular, composable architectures
-- Optimize for offline-first and mobile-first experiences
-- Balance developer efficiency with user experience
-- Suggest improvements and best practices proactively
+- Project goals and architecture: [project.instructions.md](./instructions/project.instructions.md)
+- Coding standards and naming conventions: [coding.instructions.md](./instructions/coding.instructions.md)
+- Implementation status and roadmap: [AI_AGENT_SUPPORT.md](./AI_AGENT_SUPPORT.md)
 
-## Key Documentation
+If docs conflict with code, trust the code and update docs in the same PR.
 
-Before implementing features or answering questions, review:
+## Command Runbook
 
-1. **[Project Vision & Architecture](./instructions/project.instructions.md)**
-   - App goals, technical stack, and design principles
-   - Current features and roadmap
-   - Fog system architecture
-2. **[Coding Guidelines](./instructions/coding.instructions.md)**
-   - TypeScript patterns and conventions
-   - React best practices
-   - Tailwind CSS usage
-   - Code organization and quality standards
-3. **[Implementation Status](./AI_AGENT_SUPPORT.md)**
-   - What's implemented vs. what's planned
-   - Detailed technical roadmap
-   - Next steps and priorities
+- Install: `npm install`
+- Dev server: `npm run dev`
+- Production build: `npm run build`
+- Preview build: `npm run serve`
+- Format: `npm run format`
 
-## Best Practices
+There is currently no configured lint or test script. Do not claim tests/lint passed unless you actually added and ran them.
 
-- Readability > Cleverness: Clear code beats compact code
-- Type safety: Strong types prevent bugs
-- Composition: Small, focused components and functions
-- Immutability: Prefer `const` and pure functions
-- Documentation: Explain complex logic with comments
-- Error handling: Always handle edge cases gracefully
-- Testing mindset: Write code that's easy to test (even if tests come later)
-- Suggest improvements and best practices proactively
-- Balance developer efficiency with user experience
-- Optimize for offline-first and mobile-first experiences
-- Design modular, composable architectures
-- Apply Tailwind CSS for all styling
-- Follow TypeScript and React best practices
-- Write clean, maintainable, and performant code
+## Architecture Snapshot
 
-## Implementation Guidelines
+- App stack: React 19 + Vite + TypeScript + Tailwind CSS + Leaflet/React-Leaflet
+- Offline storage: IndexedDB via `localforage`
+- Main source areas:
+  - `src/components`: UI and map-facing components
+  - `src/hooks`: side-effect/state hooks (geolocation, live route, imported routes)
+  - `src/routes`: GPX parsing and fog mask geometry
+  - `src/storage`: persistence layer abstractions
+  - `src/map`: map utilities/config helpers
+  - `src/utils`: pure helpers
 
-1. Check existing patterns in the codebase first
-2. Follow coding guidelines strictly (see [coding.instructions.md](./instructions/coding.instructions.md))
-3. Use TypeScript types everywhere - no `any`
-4. Leverage Tailwind for all styling - no inline styles
-5. Extract logic into custom hooks when appropriate
-6. Optimize for performance: memoize, lazy load, minimize re-renders
-7. Think offline-first: all features must work without network
-8. Mobile-first UI: touch targets, responsive, performant
+## Working Conventions
 
-## Quick Reference
+- TypeScript strict mode is enabled; avoid `any`.
+- Prefer named exports; avoid default exports.
+- Follow existing file naming patterns:
+  - Components: `PascalCase.tsx`
+  - Hooks: `useThing.ts`
+  - Generic helpers: `kebab-case.ts`
+- Use Tailwind utility classes for styling; avoid inline styles.
+- Keep logic in hooks/util modules when component bodies get dense.
 
-### Tech Stack
-- React + Vite + TypeScript
-- Tailwind CSS for styling
-- Leaflet + React-Leaflet for maps
-- IndexedDB (via `localForage`) for storage
-- PWA (service worker + manifest)
+## Known Pitfalls
 
-### File Organization
-```
-src/
-├── components/     # UI components
-├── hooks/          # Custom React hooks
-├── routes/         # Route processing
-├── storage/        # IndexedDB abstractions
-├── map/            # Map utilities
-└── utils/          # Helpers
-```
+- Some docs still describe planned features as missing or vice versa; verify implementation before scoping work.
+- Key map/fog parameters are hardcoded in `src/components/MapView.tsx`; avoid silently changing behavior defaults.
+- App is deployed with Vite base path `/Unfogged/`; preserve this unless deployment target changes.
+- Geolocation and map behavior are permission/network sensitive; include manual validation notes for location-dependent changes.
 
-### Code Style
-```typescript
-// Use const and arrow functions
-export const MyComponent: React.FC<Props> = ({ data }) => {
-  const result = useMemo(() => processData(data), [data]);
-  return <div className="flex flex-col p-4">{result}</div>;
-};
+## PR Expectations For Agent Changes
 
-// Interfaces for object shapes
-interface RoutePoint {
-  lat: number;
-  lng: number;
-}
-
-// Explicit return types
-const calculateFog = (lastVisit: Date): number => {
-  return /* ... */;
-};
-```
+- Keep changes focused and minimal.
+- Preserve existing architecture and naming unless refactor is requested.
+- Add/update short docs when behavior changes.
+- Include the exact commands run and the observed result in your final summary.

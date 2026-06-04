@@ -1,82 +1,57 @@
-﻿# Unfogged – Project Vision & Architecture
+﻿---
+applyTo: "src/**"
+description: "Use for architecture, boundaries, and project-level implementation context in Unfogged; defines module responsibilities and deployment constraints."
+---
 
-## Vision
+# Unfogged Project Instructions
 
-**Unfogged** is a progressive web app that gamifies urban and natural exploration through a "fog of war" map interface:
+## Product Goal
 
-- **Unfogged areas**: Recently visited locations appear clear and visible
-- **Fogged areas**: Unvisited or long-forgotten places are obscured
-- **Brightness/intensity**: Frequently visited areas stay brighter
-- **Exploration incentive**: Users discover new places and rediscover forgotten ones
+Unfogged is an exploration-focused PWA that visualizes visited areas on a map by cutting route-based clear zones into a global fog layer.
 
-This is a personal exploration tool that works offline and encourages mindful discovery of local environments.
+## Current Stack
 
-## Technical Stack
+- Runtime: React 19 + Vite + TypeScript (strict)
+- Styling: Tailwind CSS v4
+- Mapping: Leaflet + React-Leaflet
+- Geometry: Turf-based buffering, union, and difference
+- Storage: IndexedDB via localforage
 
-### Core Technologies
-- **Runtime**: React 18 + Vite + TypeScript
-- **Styling**: Tailwind CSS (utility-first)
-- **Mapping**: Leaflet.js + React-Leaflet
-- **Storage**: IndexedDB via `localForage` (offline-first)
-- **PWA**: Service Worker + Web Manifest
+## Deployment Constraint
 
-### Deployment Options
-- **Static**: GitHub Pages (current)
+- Vite base path is configured to /Unfogged/ for GitHub Pages deployment.
+- If deployment target changes, update [vite.config.mjs](../../vite.config.mjs) and related docs together.
 
-### Design Principles
-- **Offline-first**: Full functionality without network
-- **Mobile-first**: Touch-optimized, installable PWA
-- **Performance**: Fast on low-end devices
-- **Privacy**: GPS data stays local, opt-in tracking
-- **Battery-conscious**: Throttled location updates
+## Architecture Boundaries
 
-## Architecture
+- src/components: map view and UI composition
+- src/hooks: geolocation, live route, imported route lifecycle logic
+- src/routes: GPX parsing and fog geometry transforms
+- src/storage: persistence wrappers over localforage
+- src/map: map-specific utility config and marker helpers
+- src/utils: generic helpers
 
-### Project Structure
-```
-src/
-├── components/        # React components (UI & map)
-├── hooks/            # Custom React hooks
-├── routes/           # Route/path processing logic
-├── storage/          # IndexedDB abstractions
-├── map/              # Map utilities & config
-├── utils/            # Generic helpers
-└── styles/           # Global CSS
-```
+## Behavior Notes For Agents
 
-### Key Patterns
-- **Component composition**: Small, focused, reusable components
-- **Custom hooks**: Encapsulate side effects and state logic
-- **Separation of concerns**: UI, logic, and data layers are distinct
-- **Type safety**: Strong TypeScript types throughout
+- Core map/fog defaults are currently hardcoded in [src/components/MapView.tsx](../../src/components/MapView.tsx).
+- Route geometry is derived from imported and live routes, then rendered through a mask + fog ring model.
+- Geolocation-driven features must include graceful handling for denied/unsupported permissions.
 
-## Key Features
+## What Is In Scope Today
 
-### Implemented
-- Route tracking and visualization
-- GPX import and display
-- Live location tracking
-- Grid-based fog logic
-- Viewport-based rendering
-- IndexedDB persistence
+- GPX import, parsing, simplification, and visualization
+- Live route collection and periodic persistence
+- Fog mask rendering from buffered route geometry
 
-### Planned
-- Offline map tile caching
-- PWA installability
-- Settings UI (grid size, decay rates, misc constants)
-- Exploration suggestions
-- Battery optimizations
+## What Is Not Yet Standardized
 
-## Development Priorities
+- Lint and test automation scripts in package scripts
+- User-facing settings for fog and map defaults
+- Formalized service-worker offline tile strategy
 
-1. **Code quality**: Clean, readable, maintainable
-2. **Type safety**: Leverage TypeScript fully
-3. **Performance**: 60fps on mobile, fast startup
-4. **User experience**: Intuitive, delightful interactions
-5. **Offline reliability**: Works without network
+## Related Docs
 
-## Related Documentation
-
-- [Coding Guidelines](./coding.instructions.md) - Code style and best practices
-- [AI Agent Support](../AI_AGENT_SUPPORT.md) - Implementation status and roadmap
+- [coding.instructions.md](./coding.instructions.md)
+- [AI_AGENT_SUPPORT.md](../AI_AGENT_SUPPORT.md)
+- [MAINTENANCE.md](./MAINTENANCE.md)
 

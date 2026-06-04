@@ -1,109 +1,43 @@
-﻿# Documentation Maintenance Checklist
+﻿# AI Documentation Maintenance Runbook
 
-Use this checklist when updating AI instructions or implementing features.
+Use this runbook to keep .github AI docs accurate and useful.
 
-## When Implementing Features
+## Primary Rule
 
-### Before Starting
+When code behavior changes, update the relevant AI docs in the same PR.
 
-- [ ] Read relevant section in `project.instructions.md`
-- [ ] Check `AI_AGENT_SUPPORT.md` for existing implementation
-- [ ] Review patterns in `coding.instructions.md`
-- [ ] Scan related code files for examples
+## Source Of Truth Policy
 
-### During Implementation
+- Source code is authoritative.
+- package.json is authoritative for runnable commands.
+- Docs should describe current behavior, not aspirational plans.
 
-- [ ] Follow TypeScript rules (const, interfaces, explicit types)
-- [ ] Use Tailwind for all styling
-- [ ] Extract logic into custom hooks where appropriate
-- [ ] Add comments for complex logic
-- [ ] Handle errors gracefully
+## Update Workflow
 
-### After Completion
+1. Identify changed behavior and impacted modules.
+2. Update implementation status in [AI_AGENT_SUPPORT.md](../AI_AGENT_SUPPORT.md).
+3. Update architecture context in [project.instructions.md](./project.instructions.md) if boundaries changed.
+4. Update coding conventions in [coding.instructions.md](./coding.instructions.md) only when a pattern changes.
+5. Verify links from [README.md](../README.md) and [DECISION_TREE.md](../DECISION_TREE.md).
 
-- [ ] Update `AI_AGENT_SUPPORT.md`:
-  - [ ] Move feature from pending to done
-  - [ ] Update implementation details
-  - [ ] Add any new interfaces/types
-- [ ] Check if `project.instructions.md` needs updates
-- [ ] Verify code follows `coding.instructions.md` patterns
+## Quality Gates
 
-## When Updating Documentation
+- No broken internal links.
+- No references to missing scripts.
+- No references to non-existent files.
+- No duplicated long explanations across multiple docs.
+- No stale version or stack claims.
 
-### Adding New Feature
+## Monthly Hygiene
 
-- [ ] Add to roadmap in `AI_AGENT_SUPPORT.md`
-- [ ] Update feature list in `project.instructions.md` if needed
-- [ ] Document any new patterns in `coding.instructions.md`
+- Re-verify stack versions against [package.json](../../package.json).
+- Re-verify deployment assumptions against [vite.config.mjs](../../vite.config.mjs).
+- Remove or rewrite guidance that no longer matches src behavior.
+- Keep startup docs short and link to detail docs.
 
-### Changing Architecture
+## Common Anti-Patterns
 
-- [ ] Update `project.instructions.md` architecture section
-- [ ] Update folder structure if changed
-- [ ] Update cross-references in other docs
-
-### Adding New Guidelines
-
-- [ ] Add to `coding.instructions.md` with examples
-- [ ] Use clear format for clarity
-- [ ] Include code examples
-- [ ] Link from `copilot-instructions.md` if critical
-
-## Monthly Review
-
-- [ ] Check all links work
-- [ ] Verify examples match current code
-- [ ] Remove outdated information
-- [ ] Update status in `AI_AGENT_SUPPORT.md`
-- [ ] Add new learnings to guidelines
-
-## Documentation Quality Standards
-
-### All Documents Should:
-
-- [ ] Use clear, concise language
-- [ ] Include visual hierarchy (headers, lists)
-- [ ] Provide concrete examples
-- [ ] Link to related docs
-- [ ] Be scannable (not walls of text)
-
-### Code Examples Should:
-
-- [ ] Follow current coding guidelines
-- [ ] Show both good and bad examples
-- [ ] Be realistic (from actual code)
-- [ ] Include types and imports if relevant
-
-### Status Updates Should:
-
-- [ ] Use clear markers for completed
-- [ ] Use clear markers for planned
-- [ ] Include dates for major milestones
-- [ ] Link to relevant commits/PRs
-
-## Red Flags to Avoid
-
-- Duplicated information across files
-- Outdated examples that don't match current code
-- Broken links to other docs
-- Vague guidelines ("try to...", "consider...")
-- Missing cross-references
-- Walls of text without structure
-
-## Quick Self-Check Questions
-
-Before committing doc changes, ask:
-
-1. **Is it clear?** Could a new team member understand it?
-2. **Is it unique?** Am I duplicating content from another doc?
-3. **Is it linked?** Do related docs reference this?
-4. **Is it current?** Do examples match the codebase?
-5. **Is it scannable?** Can I find info in 10 seconds?
-
-## Contact & Updates
-
-Last comprehensive review: December 27, 2025
-
-Document structure established by: AI Optimization Session
-
-Maintained by: Project team
+- Large roadmap sections without current-state checks.
+- Repeating the same guideline in multiple files.
+- Normative wording without code anchors.
+- Claiming lint/tests are part of workflow when scripts do not exist.
