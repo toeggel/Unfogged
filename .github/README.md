@@ -5,23 +5,25 @@ Welcome to the Unfogged AI assistant documentation. This folder contains all gui
 ## Documentation Structure
 
 ### Main Entry Point
+
 - **[copilot-instructions.md](./copilot-instructions.md)**  
   Start here. Overview of your role, quick reference, and links to detailed docs.
 
 ### Core Documentation
-1. **[instructions/project.instructions.md](./instructions/project.instructions.md)**  
+
+1. **[instructions/project.instructions.md](./instructions/project.instructions.md)**
    - Project vision and goals
    - Technical architecture
    - Fog system design
    - Development priorities
 
-2. **[instructions/coding.instructions.md](./instructions/coding.instructions.md)**  
+2. **[instructions/coding.instructions.md](./instructions/coding.instructions.md)**
    - TypeScript style guide
    - React best practices
    - Tailwind CSS guidelines
    - Code organization rules
 
-3. **[AI_AGENT_SUPPORT.md](./AI_AGENT_SUPPORT.md)**  
+3. **[AI_AGENT_SUPPORT.md](./AI_AGENT_SUPPORT.md)**
    - Implementation status (done, pending)
    - Detailed technical roadmap
    - Next steps and priorities
@@ -54,8 +56,8 @@ Welcome to the Unfogged AI assistant documentation. This folder contains all gui
 ## Document Maintenance
 
 When updating these docs:
+
 - Keep examples realistic and consistent with codebase
 - Update links when files move
 - Maintain cross-references between documents
 - Date significant changes in commit messages
-

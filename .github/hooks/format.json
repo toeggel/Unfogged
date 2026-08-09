@@ -1,0 +1,13 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "type": "command",
+        "windows": "node ./.github/hooks/prettier-format.mjs",
+        "linux": "node ./.github/hooks/prettier-format.mjs",
+        "osx": "node ./.github/hooks/prettier-format.mjs",
+        "timeout": 60
+      }
+    ]
+  }
+}

@@ -1,240 +1,96 @@
-﻿# Coding Guidelines
+---
+description: "Use when writing or reviewing TypeScript, React components, hooks, or utilities in Unfogged. Covers variable style, type rules, React patterns, Tailwind, import order, error handling, and naming."
+applyTo: "src/**/*.{ts,tsx}"
+---
 
-> **Clean, simple, and consistent code that scales.**
+# Coding Conventions
 
-## Core Principles
+## TypeScript
 
-1. **Readability first**: Code is read 10x more than written
-2. **Type safety**: Leverage TypeScript's full power
-3. **Composition**: Small, focused, reusable units
-4. **Immutability**: Prefer `const` and pure functions
-5. **Explicit over implicit**: Clear intent beats cleverness
+**Variables & functions**
 
-## TypeScript Rules
+- Always `const`; only `let` when reassignment is genuinely required.
+- Arrow functions assigned to `const`, not `function` declarations.
+- Explicit return types on all exported functions.
+- Never `any`; use `unknown` and type-guard it.
 
-### Variables & Functions
-```typescript
-// Use const for immutable bindings
-const FOG_RADIUS = 40;
-const userLocation = { lat: 47.4, lng: 8.5 };
+```ts
+export const getRoute = async (id: string): Promise<Route | null> => { … };
 
-// Use arrow functions stored in const
-const calculateDistance = (a: Point, b: Point): number => {
-  return Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
-};
-
-// Avoid function declarations
-function calculateDistance(a, b) { /* ... */ }
-
-// Avoid let unless reassignment is necessary
-let mutableCount = 0; // Only if truly needed
+const isRoutePoint = (obj: unknown): obj is RoutePoint =>
+  typeof obj === 'object' && obj !== null && 'lat' in obj && 'lng' in obj;
 ```
 
-### Types & Interfaces
-```typescript
-// Use interfaces for object shapes
+**Types vs interfaces**
+
+- `interface` for object shapes.
+- `type` for unions, intersections, and utility types.
+
+```ts
 interface RoutePoint {
   lat: number;
   lng: number;
   timestamp?: Date;
 }
-
-// Use object notation for inline types
-const config: { radius: number; levels: number } = {
-  radius: 40,
-  levels: 3,
-};
-
-// Avoid type aliases for simple objects
-type RoutePoint = { lat: number; lng: number }; // Use interface instead
-
-// Use type for unions, intersections, utilities
-type FogLevel = 'clear' | 'light' | 'medium' | 'full';
-type RouteWithMetadata = Route & { metadata: Metadata };
+type FogLevel = "clear" | "light" | "medium" | "full";
 ```
 
-### Exports
-```typescript
-// Export directly where possible
-export const MyComponent: React.FC = () => { /* ... */ };
-export const helper = () => { /* ... */ };
-export interface MyInterface { /* ... */ }
+**Exports** — named exports only; no default exports.
 
-// Avoid default exports (harder to refactor)
-export default MyComponent;
-```
+## React
 
-### Type Annotations
-```typescript
-// Explicit return types for functions
-export const getRoute = async (id: string): Promise<Route | null> => {
-  // ...
-};
+- Functional components typed as `React.FC` or `React.FC<Props>`.
+- Props defined as an `interface` immediately above the component.
+- `useCallback` for callbacks passed as props to children (avoids re-renders).
+- `useMemo` for expensive derived values.
 
-// Type function parameters
-const processPoint = (point: RoutePoint, index: number): void => {
-  // ...
-};
-
-// Use strong types over 'any'
-const data: unknown = await fetch(url); // Then type-guard it
-```
-
-## React Best Practices
-
-### Component Structure
-```typescript
-// Functional components with explicit typing
-export const MapView: React.FC = () => {
-  // Hooks at the top
-  const [state, setState] = useState<State>(initialState);
-  const data = useSomeHook();
-  
-  // Effects and callbacks
-  useEffect(() => {
-    // side effect
-  }, [dependencies]);
-  
-  const handleClick = (): void => {
-    // handler
-  };
-  
-  // Render
-  return <div>...</div>;
-};
-```
-
-### Hooks
-```typescript
-// Custom hooks follow `use*` naming
-export const useGeolocation = (): GeolocationResult => {
-  const [location, setLocation] = useState<Location | null>(null);
-  // ...
-  return { location, error };
-};
-
-// Extract complex logic into custom hooks
-const { routes, loading } = useImportedRoutes(gpxFiles);
-```
-
-### Props
-```typescript
-// Define props interface
+```tsx
 interface MapViewProps {
   center: LatLng;
-  zoom?: number; // Optional with ?
-  onLocationChange: (loc: LatLng) => void; // Callbacks
+  zoom?: number;
+  onLocationChange: (loc: LatLng) => void;
 }
 
-export const MapView: React.FC<MapViewProps> = ({ 
-  center, 
-  zoom = 13, 
-  onLocationChange 
-}) => {
-  // ...
+export const MapView: React.FC<MapViewProps> = ({ center, zoom = 13, onLocationChange }) => {
+  const mask = useMemo(() => buildRouteMask(routes, radius), [routes, radius]);
+  const handleChange = useCallback((loc: LatLng) => onLocationChange(loc), [onLocationChange]);
+  return <div>…</div>;
 };
 ```
 
 ## Tailwind CSS
 
-### Utility Classes
-```typescript
-// Use Tailwind utilities directly
-<div className="flex flex-col h-screen bg-gray-900">
-  <button className="px-4 py-2 bg-blue-500 hover:bg-blue-600 rounded-lg">
-    Track Location
-  </button>
-</div>
+Tailwind utility classes only — no inline `style` props, no custom CSS unless unavoidable. Mobile-first (`sm:`, `md:` prefixes build upward).
 
-// Group related utilities logically
-className="
-  flex items-center justify-between
-  p-4 m-2
-  bg-white shadow-lg rounded-md
-  hover:shadow-xl transition-shadow
-"
+## Imports
 
-// Avoid inline styles
-style={{ padding: '16px', backgroundColor: 'blue' }} // Use Tailwind
+1. External libraries
+2. Internal modules
+3. Styles
+
+```ts
+import React, { useState } from "react";
+import { MapContainer } from "react-leaflet";
+
+import { useGeolocation } from "../hooks/useGeolocation";
+
+import "./styles.css";
 ```
 
-### Responsive Design
-```typescript
-// Mobile-first responsive classes
-className="w-full md:w-1/2 lg:w-1/3"
-className="text-sm md:text-base lg:text-lg"
-```
+## Naming
 
-## Code Organization
+| Artifact   | Convention        | Example             |
+| ---------- | ----------------- | ------------------- |
+| Components | PascalCase `.tsx` | `MapView.tsx`       |
+| Hooks      | camelCase `.ts`   | `useGeolocation.ts` |
+| Utils      | kebab-case `.ts`  | `array-helper.ts`   |
+| Constants  | UPPER_SNAKE       | `FOG_RADIUS`        |
 
-### File Naming
-- Components: `PascalCase.tsx` (e.g., `MapView.tsx`)
-- Hooks: `camelCase.ts` (e.g., `useGeolocation.ts`)
-- Utils: `kebab-case.ts` (e.g., `array-helper.ts`)
-- Types: Co-locate or in `types.ts`
+Use full descriptive names — no abbreviations, no `temp`, no single-letter variables outside tiny closures.
 
-### Imports Order
-```typescript
-// 1. External libraries
-import React, { useState, useEffect } from 'react';
-import { MapContainer, TileLayer } from 'react-leaflet';
+## Error Handling
 
-// 2. Internal modules
-import { useGeolocation } from '../hooks/useGeolocation';
-import { RoutePoint } from '../types';
-
-// 3. Styles
-import './styles.css';
-```
-
-### Folder Structure
-```
-components/
-  MapView.tsx          # Main component
-  MapView.test.tsx     # Tests (future)
-
-hooks/
-  useGeolocation.ts    # Single purpose per file
-  
-utils/
-  array-helper.ts      # Pure functions
-```
-
-## Code Quality
-
-### Naming Conventions
-```typescript
-// Descriptive names
-const calculateFogOpacity = (lastVisit: Date): number => { /* ... */ };
-const isLocationInViewport = (loc: LatLng, bounds: Bounds): boolean => { /* ... */ };
-
-// Avoid abbreviations and unclear names
-const calc = (d) => { /* ... */ }; // Bad
-const temp = []; // What is this?
-```
-
-### Comments
-```typescript
-// Explain WHY, not WHAT
-// Throttle to 1 update per second to preserve battery
-const LOCATION_UPDATE_INTERVAL = 1000;
-
-// Document complex algorithms
-/**
- * Calculates fog state based on time decay.
- * Uses exponential falloff: opacity = 1 - e^(-t/decay_constant)
- */
-const calculateFogState = (lastVisit: Date): FogState => {
-  // ...
-};
-
-// Don't state the obvious
-const x = 5; // Set x to 5 (obvious, remove comment)
-```
-
-### Error Handling
-```typescript
-// Handle errors gracefully
+```ts
 try {
   const route = await loadRoute(id);
   if (!route) {
@@ -243,45 +99,16 @@ try {
   }
   return route;
 } catch (error) {
-  console.error('Failed to load route:', error);
-  throw new Error(`Route loading failed: ${error.message}`);
+  console.error("Failed to load route:", error);
+  throw new Error(`Route loading failed: ${(error as Error).message}`);
 }
-
-// Use type guards for unknown data
-const isRoutePoint = (obj: unknown): obj is RoutePoint => {
-  return (
-    typeof obj === 'object' &&
-    obj !== null &&
-    'lat' in obj &&
-    'lng' in obj
-  );
-};
 ```
 
-## Performance
+## Comments
 
-### Memoization
-```typescript
-// Memoize expensive computations
-const fogMask = useMemo(
-  () => buildRouteMask(routes, radius, levels),
-  [routes, radius, levels]
-);
+Explain _why_, not _what_. One short line max. Never restate the next line.
 
-// Memoize callbacks passed to children
-const handleLocationUpdate = useCallback((loc: LatLng) => {
-  saveLocation(loc);
-}, []);
+```ts
+// Throttle to 1 Hz to preserve battery
+const LOCATION_UPDATE_INTERVAL = 1000;
 ```
-
-### Lazy Loading
-```typescript
-// Lazy load large dependencies
-const HeatmapLayer = lazy(() => import('./HeatmapLayer'));
-```
-
-## Related Documentation
-
-- [Project Vision](./project.instructions.md) – Architecture and goals
-- [AI Agent Support](../AI_AGENT_SUPPORT.md) – Current implementation status
-

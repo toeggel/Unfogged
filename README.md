@@ -64,11 +64,14 @@ To get started with the Unfogged PWA, follow these steps:
 
 - **Generate APK:**
   Use Gradle or Docker to build the APK:
+
   ```sh
-  cd android   
+  cd android
   ./gradlew assembleDebug
   ```
+
   or with Docker:
+
   ```sh
   docker build -t android-build .
   docker run --rm -v /path/to/your/project:/app android-build ./gradlew assembleDebug
@@ -76,6 +79,7 @@ To get started with the Unfogged PWA, follow these steps:
 
 - **Android SDK:**
   Ensure required SDK components are installed. Accept licenses and install missing packages using:
+
   ```sh
   sdkmanager --licenses
   sdkmanager "build-tools;35.0.0" "platforms;android-36"
@@ -89,15 +93,19 @@ To get started with the Unfogged PWA, follow these steps:
 If you change any code in your React app and want to generate a new APK for Android using Capacitor, follow these steps:
 
 1. **Build your React app:**
+
    ```sh
    npm run build
    ```
+
    This updates your production-ready web assets.
 
 2. **Sync the build with Capacitor:**
+
    ```sh
    npx cap sync android
    ```
+
    This copies your latest web assets into the native Android project.
 
 3. **Build the APK:**
