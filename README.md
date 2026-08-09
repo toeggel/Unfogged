@@ -100,10 +100,10 @@ If you change any code in your React app and want to generate a new APK for Andr
 1. **Build your React app:**
 
    ```sh
-   npm run build
+   npm run build:android
    ```
 
-   This updates your production-ready web assets.
+   This updates the root-based web assets required by Capacitor.
 
 2. **Sync the build with Capacitor:**
 
