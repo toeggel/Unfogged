@@ -1,72 +1,114 @@
-﻿---
+---
+description: "Use when writing or reviewing TypeScript, React components, hooks, or utilities in Unfogged. Covers variable style, type rules, React patterns, Tailwind, import order, error handling, and naming."
 applyTo: "src/**/*.{ts,tsx}"
-description: "Use for TypeScript/React implementation conventions in Unfogged; enforce named exports, strict typing, Tailwind-first styling, and hook/component organization patterns."
 ---
 
-# Unfogged Coding Instructions
+# Coding Conventions
 
-This file captures conventions currently used in the codebase.
+## TypeScript
 
-## Core Rules
+**Variables & functions**
 
-- Use strict TypeScript patterns and avoid any.
-- Prefer named exports in all modules.
-- Use const arrow functions for most functions and components.
-- Keep components focused; move side-effect or data logic into hooks.
-- Use Tailwind utility classes for styling.
+- Always `const`; only `let` when reassignment is genuinely required.
+- Arrow functions assigned to `const`, not `function` declarations.
+- Explicit return types on all exported functions.
+- Never `any`; use `unknown` and type-guard it.
 
-## Naming And File Patterns
+```ts
+export const getRoute = async (id: string): Promise<Route | null> => { … };
 
-- Components: PascalCase.tsx
-- Hooks: useThing.ts
-- Generic utilities: kebab-case.ts
-- Route and storage modules: clear domain names matching folder intent
+const isRoutePoint = (obj: unknown): obj is RoutePoint =>
+  typeof obj === 'object' && obj !== null && 'lat' in obj && 'lng' in obj;
+```
 
-## TypeScript Practices
+**Types vs interfaces**
 
-- Use interfaces for object shapes and exported contracts.
-- Add explicit return types for exported functions.
-- Use unknown + narrowing for untrusted data.
-- Keep imported type-only symbols as type imports where appropriate.
+- `interface` for object shapes.
+- `type` for unions, intersections, and utility types.
 
-## React Practices
+```ts
+interface RoutePoint {
+  lat: number;
+  lng: number;
+  timestamp?: Date;
+}
+type FogLevel = "clear" | "light" | "medium" | "full";
+```
 
-- Functional components only.
-- Hooks at top-level of component/hook bodies.
-- Use useMemo for expensive geometry/data transformations.
-- Keep prop contracts explicit through interfaces.
+**Exports** — named exports only; no default exports.
 
-## Styling Practices
+## React
 
-- Tailwind-first styling in JSX className values.
-- Avoid ad-hoc inline styles unless required by library integration.
-- Keep utility strings readable and grouped by layout, spacing, color, interaction.
+- Functional components typed as `React.FC` or `React.FC<Props>`.
+- Props defined as an `interface` immediately above the component.
+- `useCallback` for callbacks passed as props to children (avoids re-renders).
+- `useMemo` for expensive derived values.
 
-## Side Effects And Data Flow
+```tsx
+interface MapViewProps {
+  center: LatLng;
+  zoom?: number;
+  onLocationChange: (loc: LatLng) => void;
+}
 
-- Encapsulate geolocation and import behavior in hooks.
-- Keep persistent storage access behind storage module wrappers.
-- Handle async failures with explicit fallback behavior and logging.
+export const MapView: React.FC<MapViewProps> = ({ center, zoom = 13, onLocationChange }) => {
+  const mask = useMemo(() => buildRouteMask(routes, radius), [routes, radius]);
+  const handleChange = useCallback((loc: LatLng) => onLocationChange(loc), [onLocationChange]);
+  return <div>…</div>;
+};
+```
 
-## Current Project Anchors
+## Tailwind CSS
 
-- Map orchestration: [src/components/MapView.tsx](../../src/components/MapView.tsx)
-- Imported route hook: [src/hooks/useImportedRoutes.ts](../../src/hooks/useImportedRoutes.ts)
-- Live route hook: [src/hooks/useLiveRoute.ts](../../src/hooks/useLiveRoute.ts)
-- Fog geometry pipeline: [src/routes/buildRouteMask.ts](../../src/routes/buildRouteMask.ts)
-- GPX parsing/simplification: [src/routes/gpxImport.ts](../../src/routes/gpxImport.ts)
-- IndexedDB abstraction: [src/storage/routeStore.ts](../../src/storage/routeStore.ts)
+Tailwind utility classes only — no inline `style` props, no custom CSS unless unavoidable. Mobile-first (`sm:`, `md:` prefixes build upward).
 
-## Review Checklist For Agents
+## Imports
 
-- Does this change keep named exports and explicit types?
-- Is complex logic in hooks/utilities instead of component render bodies?
-- Are Tailwind utilities used instead of custom inline style blocks?
-- Are behavior changes reflected in docs under .github when needed?
+1. External libraries
+2. Internal modules
+3. Styles
 
-## Related Docs
+```ts
+import React, { useState } from "react";
+import { MapContainer } from "react-leaflet";
 
-- [project.instructions.md](./project.instructions.md)
-- [AI_AGENT_SUPPORT.md](../AI_AGENT_SUPPORT.md)
-- [MAINTENANCE.md](./MAINTENANCE.md)
+import { useGeolocation } from "../hooks/useGeolocation";
 
+import "./styles.css";
+```
+
+## Naming
+
+| Artifact   | Convention        | Example             |
+| ---------- | ----------------- | ------------------- |
+| Components | PascalCase `.tsx` | `MapView.tsx`       |
+| Hooks      | camelCase `.ts`   | `useGeolocation.ts` |
+| Utils      | kebab-case `.ts`  | `array-helper.ts`   |
+| Constants  | UPPER_SNAKE       | `FOG_RADIUS`        |
+
+Use full descriptive names — no abbreviations, no `temp`, no single-letter variables outside tiny closures.
+
+## Error Handling
+
+```ts
+try {
+  const route = await loadRoute(id);
+  if (!route) {
+    console.warn(`Route ${id} not found`);
+    return null;
+  }
+  return route;
+} catch (error) {
+  console.error("Failed to load route:", error);
+  throw new Error(`Route loading failed: ${(error as Error).message}`);
+}
+```
+
+## Comments
+
+Explain _why_, not _what_. One short line max. Never restate the next line.
+
+```ts
+// Throttle to 1 Hz to preserve battery
+const LOCATION_UPDATE_INTERVAL = 1000;
+```
