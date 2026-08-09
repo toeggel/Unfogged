@@ -1,4 +1,3 @@
-import { lineString } from "@turf/helpers";
 import { RoutePoint, StrollRoute } from "./buildRouteMask";
 
 /**
@@ -36,7 +35,6 @@ export const parseGpxToStrollRoute = async (gpxContent: string, routeName = "Imp
     name,
     description,
     points: simplified,
-    line: lineString(simplified.map((p) => [p.lng, p.lat])),
     timestamp,
   };
 };

@@ -2,7 +2,7 @@ import { lineString, featureCollection, polygon } from "@turf/helpers";
 import { buffer } from "@turf/buffer";
 import { union } from "@turf/union";
 import { difference } from "@turf/difference";
-import type { Feature, LineString, Polygon, MultiPolygon } from "geojson";
+import type { Feature, LineString, MultiPolygon, Polygon, Position } from "geojson";
 
 export interface RoutePoint {
   lat: number;
@@ -13,7 +13,6 @@ export interface StrollRoute {
   name: string;
   description?: string;
   points: RoutePoint[];
-  line: Feature<LineString>;
   timestamp?: Date;
 }
 
@@ -58,7 +57,10 @@ export const buildRouteMask = (
   }
 
   const routesOrderedByTime = [...routes].sort((a, b) => (b.timestamp?.getTime() ?? 0) - (a.timestamp?.getTime() ?? 0));
-  const lines = routesOrderedByTime.map((r) => r.line);
+  const lines = createRouteLines(routesOrderedByTime);
+  if (lines.length === 0) {
+    return { mask: world, fogRings: [] };
+  }
 
   const allRoutes = bufferAndMergeRoutes(lines, bufferMeters);
   const worldMask = featureDifference([world, allRoutes]);
@@ -85,7 +87,10 @@ const createLayeredFogRings = (routes: StrollRoute[], bufferMeters: number, fogL
 
   for (let i = 0; i < routes.length; i++) {
     const route = routes[i];
-    const lines = [route.line];
+    const lines = createRouteLines([route]);
+    if (lines.length === 0) {
+      continue;
+    }
     const currentPolygon = bufferAndMergeRoutes(lines, bufferMeters);
 
     const uniquePolygon =
@@ -145,11 +150,11 @@ const createFogRings = (
   return foggedRings.filter((ring): ring is Feature<Polygon | MultiPolygon> => ring !== null).reverse();
 };
 
-const createLine = (routes: StrollRoute[]) => {
+const createRouteLines = (routes: StrollRoute[]): Feature<LineString>[] => {
   return routes
-    .map((r) => r.points.map((p) => [p.lng, p.lat]))
-    .filter((coords) => coords.length >= 2)
-    .map((coords) => lineString(coords));
+    .map((route) => route.points.map((point): Position => [point.lng, point.lat]))
+    .filter((positions) => positions.length >= 2)
+    .map((positions) => lineString(positions));
 };
 
 /**
