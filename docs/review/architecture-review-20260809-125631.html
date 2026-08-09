@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture review — Unfogged</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+    </script>
+    <style>
+      .seam {
+        stroke-dasharray: 5 4;
+      }
+      .deep {
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+      }
+      .glass {
+        backdrop-filter: blur(6px);
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      /* fog band gradient for the temporal-fog visual */
+      .band {
+        transition: all 0.3s ease;
+      }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans antialiased">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-14">
+      <!-- ─────────────────────────── Header ─────────────────────────── -->
+      <header class="space-y-5">
+        <div class="flex items-baseline justify-between flex-wrap gap-3">
+          <h1 class="text-4xl font-serif tracking-tight">
+            Architecture review — <span class="text-indigo-700">Unfogged</span>
+          </h1>
+          <span class="text-sm text-slate-500 mono">2026-08-09 · full-codebase scan</span>
+        </div>
+        <p class="text-slate-600 max-w-3xl">
+          Five deepening opportunities, ranked. Each turns a <strong>shallow</strong> module — interface nearly as
+          complex as its implementation — into a <strong>deep</strong> one, or moves a <strong>seam</strong> to where
+          behaviour actually varies. The aim is <strong>locality</strong> for maintainers and a testable
+          <strong>interface</strong> for the geospatial core.
+        </p>
+        <!-- legend -->
+        <div class="flex flex-wrap gap-5 text-xs text-slate-600 border-t border-slate-200 pt-4">
+          <span class="flex items-center gap-2"
+            ><span class="inline-block w-6 h-4 border-2 border-slate-700 rounded-sm"></span> module</span
+          >
+          <span class="flex items-center gap-2"
+            ><svg width="26" height="8">
+              <line x1="0" y1="4" x2="26" y2="4" stroke="#334155" stroke-width="2" class="seam" />
+            </svg>
+            seam</span
+          >
+          <span class="flex items-center gap-2"
+            ><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="#dc2626" stroke-width="2" /></svg>
+            leakage</span
+          >
+          <span class="flex items-center gap-2"
+            ><span class="inline-block w-6 h-4 rounded-sm deep"></span> deep module</span
+          >
+          <span class="flex items-center gap-2"
+            ><span class="inline-block w-3 h-3 rounded-full bg-emerald-500"></span>Strong</span
+          >
+          <span class="flex items-center gap-2"
+            ><span class="inline-block w-3 h-3 rounded-full bg-amber-500"></span>Worth exploring</span
+          >
+          <span class="flex items-center gap-2"
+            ><span class="inline-block w-3 h-3 rounded-full bg-slate-400"></span>Speculative</span
+          >
+        </div>
+      </header>
+
+      <section id="candidates" class="space-y-12">
+        <!-- ═══════════════ Candidate 1 ═══════════════ -->
+        <article id="c1" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="deep text-white px-7 py-5">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <h2 class="text-2xl font-serif">
+                1 · Derive <span class="mono text-indigo-300">line</span> inside the mask module
+              </h2>
+              <div class="flex gap-2">
+                <span class="text-xs font-semibold bg-emerald-500 text-white px-2.5 py-1 rounded-full">Strong</span>
+                <span class="text-xs font-medium bg-white/15 text-white px-2.5 py-1 rounded-full">in-process</span>
+              </div>
+            </div>
+            <p class="text-slate-300 text-sm mt-1">
+              Shrink the <span class="mono">StrollRoute</span> interface; kill a live bug.
+            </p>
+          </div>
+
+          <div class="px-7 py-6 space-y-6">
+            <div class="text-sm mono text-slate-500">
+              src/routes/buildRouteMask.ts · src/routes/gpxImport.ts · src/hooks/useLiveRoute.ts ·
+              src/storage/routeStore.ts
+            </div>
+
+            <!-- before / after -->
+            <div class="grid md:grid-cols-2 gap-5">
+              <!-- BEFORE -->
+              <div class="rounded-xl border border-slate-200 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-3">
+                  Before — invariant leaks to every producer
+                </div>
+                <pre class="mermaid">
+flowchart TB
+  subgraph SR["StrollRoute interface"]
+    P["points: RoutePoint[]"]
+    L["line: Feature&lt;LineString&gt;"]
+  end
+  GPX["parseGpxToStrollRoute"] -->|sets line| SR
+  LIVE["useLiveStrollRoute"] -.->|forgets line| SR
+  STORE["routeStore"] -->|persists line| SR
+  SR --> BRM["buildRouteMask reads r.line"]
+  LIVE == "r.line = undefined" ==> BRM
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#dc2626;
+  class LIVE,BRM leak
+                </pre>
+                <p class="text-xs text-red-600 mt-2">
+                  Live route reaches <span class="mono">buildRouteMask</span> with
+                  <span class="mono">line === undefined</span>.
+                </p>
+              </div>
+              <!-- AFTER -->
+              <div class="rounded-xl border-2 border-slate-800 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-500 mb-3">After — one place owns geometry</div>
+                <pre class="mermaid">
+flowchart TB
+  GPX["parseGpxToStrollRoute"] --> SR["StrollRoute { name, points, timestamp }"]
+  LIVE["useLiveStrollRoute"] --> SR
+  STORE["routeStore"] --> SR
+  SR --> BRM
+  subgraph BRM["buildRouteMask (deep)"]
+    CL["derive line from points"]
+  end
+  classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+  class BRM deep
+                </pre>
+                <p class="text-xs text-slate-500 mt-2">
+                  The dead <span class="mono">createLine</span> already does exactly this.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 text-sm">
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Problem</div>
+                <p class="text-slate-700">
+                  <span class="mono">StrollRoute</span> carries both <span class="mono">points</span> and the derived
+                  <span class="mono">line</span>; the "line = lineString(points)" invariant leaks to all three
+                  producers, and <span class="mono">useLiveStrollRoute</span> drops it.
+                </p>
+              </div>
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Solution</div>
+                <p class="text-slate-700">
+                  Remove <span class="mono">line</span> from the interface;
+                  <span class="mono">buildRouteMask</span> derives lines from
+                  <span class="mono">points</span> internally (revive the already-present
+                  <span class="mono">createLine</span>).
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs uppercase tracking-wider text-slate-400 mb-2">Wins</div>
+              <ul class="grid sm:grid-cols-2 gap-x-8 gap-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                <li>locality: one place derives geometry</li>
+                <li>deletion test passes — <span class="mono">line</span> vanishes</li>
+                <li>live route stops leaking a missing line</li>
+                <li>interface shrinks; implementation absorbs it</li>
+                <li>storage stops persisting redundant geometry</li>
+                <li>deletes dead <span class="mono">createLine</span> duplication</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ═══════════════ Candidate 2 ═══════════════ -->
+        <article id="c2" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-900 text-white px-7 py-5">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <h2 class="text-2xl font-serif">2 · Collapse the temporal-fog logic into one module</h2>
+              <div class="flex gap-2">
+                <span class="text-xs font-semibold bg-emerald-500 text-white px-2.5 py-1 rounded-full">Strong</span>
+                <span class="text-xs font-medium bg-white/15 text-white px-2.5 py-1 rounded-full">in-process</span>
+              </div>
+            </div>
+            <p class="text-slate-300 text-sm mt-1">
+              Fog gets older &amp; thicker with time — that concept is smeared across four modules.
+            </p>
+          </div>
+
+          <div class="px-7 py-6 space-y-6">
+            <div class="text-sm mono text-slate-500">
+              src/utils/array-helper.ts · src/components/RouteMaskLayer.tsx · src/routes/buildRouteMask.ts ·
+              src/components/MapView.tsx
+            </div>
+
+            <!-- before: cross-section of smeared responsibility -->
+            <div class="grid md:grid-cols-2 gap-5">
+              <div class="rounded-xl border border-slate-200 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-3">Before — one concept, four homes</div>
+                <div class="space-y-2 text-xs">
+                  <div class="band border-l-4 border-red-400 bg-red-50 pl-3 py-2 rounded-r">
+                    <span class="mono font-semibold">buildRouteMask</span> — stamps <span class="mono">date</span> onto
+                    each fog ring
+                  </div>
+                  <div class="band border-l-4 border-red-400 bg-red-50 pl-3 py-2 rounded-r">
+                    <span class="mono font-semibold">array-helper</span> — re-bins rings by date +
+                    <span class="mono">startDate</span>, reverses
+                  </div>
+                  <div class="band border-l-4 border-red-400 bg-red-50 pl-3 py-2 rounded-r">
+                    <span class="mono font-semibold">RouteMaskLayer</span> — turns bin index into
+                    <span class="mono">fillOpacity</span>
+                  </div>
+                  <div class="band border-l-4 border-red-400 bg-red-50 pl-3 py-2 rounded-r">
+                    <span class="mono font-semibold">MapView</span> — derives <span class="mono">minDate</span> from
+                    first route
+                  </div>
+                  <p class="text-red-600 pt-1">To change the fog gradient you edit four files.</p>
+                </div>
+              </div>
+              <!-- after: one thick band -->
+              <div class="rounded-xl border-2 border-slate-800 p-4 flex flex-col">
+                <div class="text-xs uppercase tracking-wider text-slate-500 mb-3">After — one deep module</div>
+                <div class="flex-1 flex flex-col justify-center">
+                  <div class="deep text-white rounded-lg p-5 text-center">
+                    <div class="text-xs uppercase tracking-wider text-indigo-300 mb-1">temporalFog</div>
+                    <div class="mono text-sm">(fogRings, startDate) → OpacityBand[]</div>
+                    <div class="text-[11px] text-slate-400 mt-3">binning · gradient · minDate all inside</div>
+                  </div>
+                  <div class="text-center text-slate-400 my-2 text-xs">↓ small interface ↓</div>
+                  <div class="border border-slate-300 rounded-lg p-3 text-center text-xs text-slate-600">
+                    <span class="mono">RouteMaskLayer</span> just maps bands → <span class="mono">&lt;GeoJSON&gt;</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 text-sm">
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Problem</div>
+                <p class="text-slate-700">
+                  The temporal-fog concept leaks across four modules, and the module that owns most of it hides behind
+                  the lying generic name <span class="mono">splitArrayIntoChunks</span> in
+                  <span class="mono">utils/array-helper.ts</span> — but it only ever handles
+                  <span class="mono">FogRing[]</span>.
+                </p>
+              </div>
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Solution</div>
+                <p class="text-slate-700">
+                  A <span class="mono">temporalFog</span> module:
+                  <span class="mono">(fogRings, startDate) → OpacityBand[]</span>. Binning, gradient, and
+                  <span class="mono">minDate</span> live behind one interface;
+                  <span class="mono">RouteMaskLayer</span> only renders.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs uppercase tracking-wider text-slate-400 mb-2">Wins</div>
+              <ul class="grid sm:grid-cols-2 gap-x-8 gap-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                <li>locality: fog gradient lives in one module</li>
+                <li>interface names the domain concept</li>
+                <li>leverage: one interface, tested directly</li>
+                <li>rename retires the lying <span class="mono">array-helper</span></li>
+                <li>RouteMaskLayer drops to pure rendering</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ═══════════════ Candidate 3 ═══════════════ -->
+        <article id="c3" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-800 text-white px-7 py-5">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <h2 class="text-2xl font-serif">
+                3 · Delete the shallow <span class="mono text-indigo-300">useGeolocation</span> duplicate
+              </h2>
+              <div class="flex gap-2">
+                <span class="text-xs font-semibold bg-amber-500 text-white px-2.5 py-1 rounded-full"
+                  >Worth exploring</span
+                >
+                <span class="text-xs font-medium bg-white/15 text-white px-2.5 py-1 rounded-full"
+                  >local-substitutable</span
+                >
+              </div>
+            </div>
+            <p class="text-slate-300 text-sm mt-1">Two adapters over one geolocation seam — but one has no caller.</p>
+          </div>
+
+          <div class="px-7 py-6 space-y-6">
+            <div class="text-sm mono text-slate-500">src/hooks/useGeolocation.ts · src/hooks/useLiveRoute.ts</div>
+
+            <div class="grid md:grid-cols-2 gap-5">
+              <div class="rounded-xl border border-slate-200 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-3">
+                  Before — two adapters, one unused
+                </div>
+                <pre class="mermaid">
+flowchart TB
+  NAV["navigator.geolocation.watchPosition"]
+  UG["useGeolocation"] --> NAV
+  ULR["useLiveStrollRoute"] --> NAV
+  MV["MapView"] --> ULR
+  UG -. "no caller" .-> X((" "))
+  classDef dead stroke:#94a3b8,stroke-dasharray:4 4,color:#94a3b8;
+  class UG,X dead
+                </pre>
+                <p class="text-xs text-slate-500 mt-2">
+                  One adapter = hypothetical seam. The unused one earns nothing.
+                </p>
+              </div>
+              <div class="rounded-xl border-2 border-slate-800 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-500 mb-3">After — one adapter, one seam</div>
+                <pre class="mermaid">
+flowchart TB
+  NAV["navigator.geolocation.watchPosition"]
+  ULR["useLiveStrollRoute<br/>yields location + route"] --> NAV
+  MV["MapView"] --> ULR
+  classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+  class ULR deep
+                </pre>
+                <p class="text-xs text-slate-500 mt-2">
+                  Seam moves inside <span class="mono">useLiveStrollRoute</span> only when a fake is actually needed.
+                </p>
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 text-sm">
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Problem</div>
+                <p class="text-slate-700">
+                  <span class="mono">useGeolocation</span> duplicates the
+                  <span class="mono">watchPosition</span> adapter that
+                  <span class="mono">useLiveStrollRoute</span> already owns, and nothing calls it — deletion test:
+                  remove it, nothing breaks.
+                </p>
+              </div>
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Solution</div>
+                <p class="text-slate-700">
+                  Delete <span class="mono">useGeolocation</span>. If tests later need a fake location, put that seam
+                  inside <span class="mono">useLiveStrollRoute</span> — two adapters would then justify it.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs uppercase tracking-wider text-slate-400 mb-2">Wins</div>
+              <ul class="grid sm:grid-cols-2 gap-x-8 gap-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                <li>deletes a shallow duplicate</li>
+                <li>one adapter, one seam</li>
+                <li>locality: geolocation lives in one hook</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- ═══════════════ Candidate 4 ═══════════════ -->
+        <article id="c4" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-800 text-white px-7 py-5">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <h2 class="text-2xl font-serif">
+                4 · Extract a <span class="mono text-indigo-300">useRouteMask</span> hook from MapView
+              </h2>
+              <div class="flex gap-2">
+                <span class="text-xs font-semibold bg-amber-500 text-white px-2.5 py-1 rounded-full"
+                  >Worth exploring</span
+                >
+                <span class="text-xs font-medium bg-white/15 text-white px-2.5 py-1 rounded-full">in-process</span>
+              </div>
+            </div>
+            <p class="text-slate-300 text-sm mt-1">
+              MapView owns the whole pipeline plus the JSX. Split the pipeline behind one interface.
+            </p>
+          </div>
+
+          <div class="px-7 py-6 space-y-6">
+            <div class="text-sm mono text-slate-500">src/components/MapView.tsx</div>
+
+            <!-- call-graph collapse -->
+            <div class="grid md:grid-cols-2 gap-5">
+              <div class="rounded-xl border border-slate-200 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-3">Before — MapView does everything</div>
+                <div class="space-y-1.5 text-xs mono">
+                  <div class="bg-slate-100 rounded p-2">
+                    MapView
+                    <div class="ml-3 mt-1 space-y-1">
+                      <div class="bg-white border border-slate-200 rounded px-2 py-1">
+                        combine imported + uploaded + live
+                      </div>
+                      <div class="bg-white border border-slate-200 rounded px-2 py-1">buildRouteMask + version</div>
+                      <div class="bg-white border border-slate-200 rounded px-2 py-1">derive minDate from routes</div>
+                      <div class="bg-white border border-slate-200 rounded px-2 py-1">save interval (10s)</div>
+                      <div class="bg-white border border-slate-200 rounded px-2 py-1">parse uploaded GPX files</div>
+                      <div class="bg-indigo-50 border border-indigo-200 rounded px-2 py-1">render map + sheet</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="rounded-xl border-2 border-slate-800 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-500 mb-3">After — pipeline behind one hook</div>
+                <div class="space-y-2 text-xs mono">
+                  <div class="deep text-white rounded p-2">
+                    useRouteMask(imported, uploaded, live)
+                    <div class="text-[11px] text-slate-400 mt-1">→ { mask, fogRings, minDate }</div>
+                    <div class="ml-2 mt-2 space-y-1 opacity-50">
+                      <div class="border border-slate-500 rounded px-2 py-0.5">combine</div>
+                      <div class="border border-slate-500 rounded px-2 py-0.5">buildRouteMask</div>
+                      <div class="border border-slate-500 rounded px-2 py-0.5">minDate</div>
+                    </div>
+                  </div>
+                  <div class="bg-indigo-50 border border-indigo-200 rounded p-2">MapView — render only</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 text-sm">
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Problem</div>
+                <p class="text-slate-700">
+                  MapView blends the route→mask pipeline, persistence timing, and
+                  <span class="mono">minDate</span> derivation with rendering; the pipeline can only be exercised by
+                  mounting the whole map.
+                </p>
+              </div>
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Solution</div>
+                <p class="text-slate-700">
+                  A <span class="mono">useRouteMask</span> hook returning
+                  <span class="mono">{ mask, fogRings, minDate }</span>. MapView shrinks to state wiring plus JSX.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs uppercase tracking-wider text-slate-400 mb-2">Wins</div>
+              <ul class="grid sm:grid-cols-2 gap-x-8 gap-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                <li>locality: mask pipeline in one hook</li>
+                <li>MapView interface reflects rendering only</li>
+                <li>leverage: pipeline testable without the map</li>
+                <li>pairs naturally with candidate 2</li>
+              </ul>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-sm text-amber-800">
+              ⚠ Partially contradicts <span class="mono">AGENTS.md</span>, which frames MapView as the intended
+              orchestrator — worth reopening only because the pipeline has grown untestable, not to relocate rendering.
+            </div>
+          </div>
+        </article>
+
+        <!-- ═══════════════ Candidate 5 ═══════════════ -->
+        <article id="c5" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-700 text-white px-7 py-5">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <h2 class="text-2xl font-serif">
+                5 · A single <span class="mono text-indigo-300">createStrollRoute</span> factory
+              </h2>
+              <div class="flex gap-2">
+                <span class="text-xs font-semibold bg-slate-400 text-white px-2.5 py-1 rounded-full">Speculative</span>
+                <span class="text-xs font-medium bg-white/15 text-white px-2.5 py-1 rounded-full">in-process</span>
+              </div>
+            </div>
+            <p class="text-slate-300 text-sm mt-1">Three producers build a StrollRoute three different ways.</p>
+          </div>
+
+          <div class="px-7 py-6 space-y-6">
+            <div class="text-sm mono text-slate-500">
+              src/routes/gpxImport.ts · src/hooks/useLiveRoute.ts · src/storage/routeStore.ts
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-5">
+              <div class="rounded-xl border border-slate-200 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-3">Before — three shapes converge</div>
+                <pre class="mermaid">
+flowchart LR
+  GPX["parseGpxToStrollRoute<br/>simplify+line+timestamp"] --> M{{StrollRoute}}
+  LIVE["useLiveStrollRoute<br/>simplify only"] --> M
+  STORE["routeStore<br/>raw rehydrate"] --> M
+  classDef leak stroke:#dc2626,color:#dc2626;
+  class LIVE leak
+                </pre>
+              </div>
+              <div class="rounded-xl border-2 border-slate-800 p-4">
+                <div class="text-xs uppercase tracking-wider text-slate-500 mb-3">
+                  After — one factory owns the shape
+                </div>
+                <pre class="mermaid">
+flowchart LR
+  GPX["parse points"] --> F
+  LIVE["live points"] --> F
+  F["createStrollRoute(points, meta)"] --> M{{StrollRoute}}
+  classDef deep fill:#0f172a,color:#fff,stroke:#0f172a;
+  class F deep
+                </pre>
+              </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 text-sm">
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Problem</div>
+                <p class="text-slate-700">
+                  Each producer decides independently whether to simplify, attach a timestamp, or build geometry — so
+                  they drift (the live producer already skips simplification's epsilon and geometry).
+                </p>
+              </div>
+              <div>
+                <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Solution</div>
+                <p class="text-slate-700">
+                  One <span class="mono">createStrollRoute(points, meta)</span> factory enforcing the shape. Largely
+                  subsumed by candidate 1 once <span class="mono">line</span> is gone — hence speculative.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs uppercase tracking-wider text-slate-400 mb-2">Wins</div>
+              <ul class="grid sm:grid-cols-2 gap-x-8 gap-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                <li>locality: one place shapes a route</li>
+                <li>producers stop drifting</li>
+                <li>mostly absorbed by candidate 1</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ─────────────────────── Top recommendation ─────────────────────── -->
+      <section id="top-recommendation">
+        <div class="deep text-white rounded-2xl p-8 shadow-lg">
+          <div class="text-xs uppercase tracking-widest text-indigo-300 mb-2">Top recommendation</div>
+          <h2 class="text-3xl font-serif mb-3">
+            <a href="#c1" class="hover:text-indigo-300 transition"
+              >1 · Derive <span class="mono">line</span> inside the mask module</a
+            >
+          </h2>
+          <p class="text-slate-300 max-w-3xl">
+            It is the only candidate that shrinks an interface <em>and</em> fixes a live defect in one move:
+            <span class="mono">useLiveStrollRoute</span> ships a <span class="mono">StrollRoute</span> with no
+            <span class="mono">line</span>, which <span class="mono">buildRouteMask</span> reads directly. Removing the
+            derived field concentrates geometry in one deep module (the dead <span class="mono">createLine</span> is
+            already written), passes the deletion test cleanly, and de-risks candidate 5. Small, reversible, high
+            leverage.
+          </p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
