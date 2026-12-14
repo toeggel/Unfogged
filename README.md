@@ -57,6 +57,8 @@ To get started with the Unfogged PWA, follow these steps:
 - Offline-first: all data is stored in the browser via localForage (IndexedDB).
 - PWA installable on mobile and desktop.
 - Run `npm run format` (Prettier, `printWidth: 120`) before finishing edits.
+- To format staged files automatically before committing, run `git config --local core.hooksPath .githooks` after cloning.
+  On Unix, also run `chmod +x .githooks/pre-commit` if needed. Pull requests check formatting only for changed files.
 
 ## Deployment
 
