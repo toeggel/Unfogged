@@ -2,6 +2,8 @@
 
 Unfogged is a mobile-first PWA that renders a "fog of war" map: areas the user has walked are revealed, everything else stays fogged. See [README.md](README.md) for the product overview and the full Android/Capacitor build instructions.
 
+An MVP rebuild is in progress. Start with [docs/HANDOFF.md](docs/HANDOFF.md) (or run `/handoff`); the target behaviour is in [docs/mvp/requirements.md](docs/mvp/requirements.md).
+
 ## Stack
 
 - **React 19** + **TypeScript** (strict) + **Vite 7**, ES modules only.

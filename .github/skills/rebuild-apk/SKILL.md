@@ -1,7 +1,8 @@
 ---
+name: rebuild-apk
 description: "Rebuild the Unfogged Android APK from the current web source: production build, Capacitor sync, then Gradle assembleDebug."
+disable-model-invocation: true
 argument-hint: "Optionally: 'release' for a release build instead of debug"
-agent: "agent"
 ---
 
 Rebuild the Android APK from the current web source. Run each step and stop if one fails, reporting the error.
