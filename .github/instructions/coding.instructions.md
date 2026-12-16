@@ -30,9 +30,9 @@ const isRoutePoint = (obj: unknown): obj is RoutePoint =>
 interface RoutePoint {
   lat: number;
   lng: number;
-  timestamp?: Date;
+  time?: number;
 }
-type FogLevel = "clear" | "light" | "medium" | "full";
+type RouteSource = "recorded" | "imported";
 ```
 
 **Exports** — named exports only; no default exports.
@@ -52,7 +52,7 @@ interface MapViewProps {
 }
 
 export const MapView: React.FC<MapViewProps> = ({ center, zoom = 13, onLocationChange }) => {
-  const mask = useMemo(() => buildRouteMask(routes, radius), [routes, radius]);
+  const bounds = useMemo(() => routeBounds(routes), [routes]);
   const handleChange = useCallback((loc: LatLng) => onLocationChange(loc), [onLocationChange]);
   return <div>…</div>;
 };
@@ -90,25 +90,8 @@ Use full descriptive names — no abbreviations, no `temp`, no single-letter var
 
 ## Error Handling
 
-```ts
-try {
-  const route = await loadRoute(id);
-  if (!route) {
-    console.warn(`Route ${id} not found`);
-    return null;
-  }
-  return route;
-} catch (error) {
-  console.error("Failed to load route:", error);
-  throw new Error(`Route loading failed: ${(error as Error).message}`);
-}
-```
+Let errors propagate. Catch only where the user benefits (e.g. a failed import or restore), and show a short message. No logging, no wrapping/rethrowing, no retries.
 
 ## Comments
 
-Explain _why_, not _what_. One short line max. Never restate the next line.
-
-```ts
-// Throttle to 1 Hz to preserve battery
-const LOCATION_UPDATE_INTERVAL = 1000;
-```
+Rare. Only explain a non-obvious _why_, in one short line. Never restate the code.

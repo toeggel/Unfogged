@@ -77,8 +77,6 @@ Decide during implementation or later:
 - statistics and other extras
 - performance work for very large histories
 
-## Carry over from the prototype
+## Implementation
 
-**Reuse:** the current tech stack; the separation between route geometry (`src/routes/`), storage (`src/storage/`) and map drawing (`src/components/`); the vocabulary in [CONTEXT.md](../../CONTEXT.md).
-
-**Fix:** saving during live recording, loading saved routes after a restart, saving imported routes, keeping closed loops intact, keeping GPX segments separate. Details in [prototype-findings.md](prototype-findings.md).
+The simplifications above are adopted in the [ADRs](../adr/) and split into the [backlog](../backlog/README.md). The prototype is replaced, not carried over ([ADR 0001](../adr/0001-rewrite-on-existing-platform.md)); [prototype-findings.md](prototype-findings.md) lists the defects to avoid.

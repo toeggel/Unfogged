@@ -1,0 +1,33 @@
+# Backlog
+
+One file per ticket. This table is the only place for status: `todo`, `blocked` or `done`.
+
+| #   | Ticket                                                        | Status | Depends on | Device test |
+| --- | ------------------------------------------------------------- | ------ | ---------- | ----------- |
+| 01  | [Clean skeleton](01-clean-skeleton.md)                        | todo   | –          |             |
+| 02  | [CI and debug APK](02-ci.md)                                  | todo   | 01         |             |
+| 03  | [Spike: background location](03-spike-background-location.md) | todo   | 02         | yes         |
+| 04  | [Route model and storage](04-route-model-and-storage.md)      | todo   | 01         |             |
+| 05  | [Map screen](05-map-screen.md)                                | todo   | 01         |             |
+| 06  | [GPX import and route lines](06-gpx-import.md)                | todo   | 04, 05     |             |
+| 07  | [Fog](07-fog.md)                                              | todo   | 06         | yes         |
+| 08  | [Recording](08-recording.md)                                  | todo   | 03, 07     | yes         |
+| 09  | [Route list and delete](09-route-list.md)                     | todo   | 04, 05     |             |
+| 10  | [Backup and restore](10-backup-and-restore.md)                | todo   | 09         |             |
+| 11  | [MVP acceptance](11-mvp-acceptance.md)                        | todo   | all        | yes         |
+
+## Workflow (for agents)
+
+1. Start from the latest `rewrite` branch. Take the ticket the user names, or else the first `todo` ticket whose dependencies are all `done`.
+2. Create branch `tNN-short-name` (e.g. `t04-route-storage`).
+3. Read the ticket, [requirements](../mvp/requirements.md), [ADRs](../adr/) and [AGENTS.md](../../AGENTS.md). Do only the ticket's scope.
+4. A ticket is a goal, not a contract. If a simpler way reaches the goal, take it and mention it in the PR.
+5. Run `npm run check` until it passes. For UI changes, also look at the result in the browser (`npm run dev`).
+6. Set the ticket's status to `done` in this table, commit, push, and open a PR into `rewrite`: `gh pr create --base rewrite`. It only shows as done on `rewrite` once merged.
+7. PR description: what changed, deviations from the ticket, and manual test steps if the ticket has a device test. Keep it short.
+
+**Blocked:** if an open question really blocks you, add it under `## Questions` in the ticket, set status `blocked`, and open a draft PR. Otherwise pick a sensible default and mention it.
+
+**Decisions:** add a short ADR in [docs/adr](../adr/) for decisions that are non-obvious or hard to reverse.
+
+**New work** found along the way becomes a new ticket file and row here, not scope creep.

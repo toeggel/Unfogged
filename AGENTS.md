@@ -1,46 +1,47 @@
-# Unfogged — AI agent guide
+# Unfogged — agent guide
 
-Unfogged is a mobile-first PWA that renders a "fog of war" map: areas the user has walked are revealed, everything else stays fogged. See [README.md](README.md) for the product overview and the full Android/Capacitor build instructions.
+A personal fog-of-war map: the routes you have walked clear the fog, and the fog slowly returns with time. Android first (Capacitor); the UI is web. There is one user, who is also the developer.
 
-An MVP rebuild is in progress. Start with [docs/HANDOFF.md](docs/HANDOFF.md) (or run `/handoff`); the target behaviour is in [docs/mvp/requirements.md](docs/mvp/requirements.md).
+Work comes from the [backlog](docs/backlog/README.md); follow its workflow. Direction: [requirements](docs/mvp/requirements.md). Decisions: [ADRs](docs/adr/). Vocabulary: [CONTEXT.md](CONTEXT.md).
+
+## Principles
+
+- **Simplicity and YAGNI.** Write the least code that meets the goal. No abstractions, options or config for things that aren't needed yet.
+- Requirements and tickets are direction. If a simpler approach preserves the intent, prefer it and say so.
+- Errors: let them surface. Handle them only where the user benefits, with a short message. No logging, no error frameworks, no retries.
+- Comments only where code would otherwise be surprising.
+- Docs for humans: short and only what matters. Don't add docs that nobody asked for.
+- Don't bury the owner in questions. Pick a sensible default, mention it in the PR, and ask only when truly blocked.
 
 ## Stack
 
-- **React 19** + **TypeScript** (strict) + **Vite 7**, ES modules only.
-- **Leaflet** / **react-leaflet 5** for the map.
-- **Turf.js** (`@turf/*`) for all geospatial math (buffer, union, difference).
-- **localForage** (IndexedDB) for offline route storage.
-- **Tailwind CSS 4** via `@tailwindcss/vite` (utility classes in JSX, no config file).
-- **Capacitor 8** wraps the built `dist/` into an Android app.
+React 19, TypeScript (strict), Vite, Tailwind 4, Leaflet + react-leaflet, Dexie (IndexedDB), Vitest, Capacitor 8 (Android).
 
 ## Commands
 
-- `npm run dev` — Vite dev server at `http://localhost:5173`.
-- `npm run build` — production build to `dist/`.
-- `npm run serve` — preview a production build.
-- `npm run format` — Prettier (`printWidth: 120`); run before finishing edits.
+- `npm run dev` — dev server.
+- `npm run check` — typecheck, tests and build. Must pass before every PR.
+- `npm run format` — Prettier (120 columns). A pre-commit hook also formats staged files.
+- APK: see [.github/skills/rebuild-apk](.github/skills/rebuild-apk/SKILL.md). CI also builds a debug APK for every PR.
 
-There is **no test runner and no ESLint config** despite the README mentioning ESLint. Do not assume `npm test` or lint scripts exist. Validate changes with `npm run build`.
+## Structure
 
-## Architecture
+```
+src/
+  map/        Leaflet map, route lines
+  fog/        canvas fog layer, age → opacity
+  routes/     route model, GPX parsing
+  recording/  location wrapper, GPS filter, recording hook
+  storage/    Dexie db, backup
+  ui/         toolbar, panels
+```
 
-Data flows: GPX/live GPS → `StrollRoute` → `buildRouteMask` → GeoJSON layers on the map.
-
-- [src/components/MapView.tsx](src/components/MapView.tsx) — top-level orchestrator. Owns the date filter, combines imported + uploaded + live routes, calls `buildRouteMask`, and renders the map. The bundled GPX file list is **hardcoded** in the `GPX_FILES` array here.
-- [src/routes/buildRouteMask.ts](src/routes/buildRouteMask.ts) — core fog logic. Buffers routes, subtracts them from a world polygon to create the mask, and builds graduated `FogRing`s. `StrollRoute` and `FogRing` are the central domain types (defined here).
-- [src/routes/gpxImport.ts](src/routes/gpxImport.ts) — parses GPX via `DOMParser` and simplifies routes with Ramer–Douglas–Peucker (`simplifyRoute`).
-- [src/hooks/](src/hooks/) — `useImportedRoutes` (fetch + cache bundled GPX), `useLiveRoute` (live GPS via `watchPosition`), `useGeolocation`.
-- [src/storage/routeStore.ts](src/storage/routeStore.ts) — localForage instance (`Unfogged`/`routes`); all persistence goes through `saveRoute`/`getRoute`/`getAllRoutes`.
-- [src/components/RouteMaskLayer.tsx](src/components/RouteMaskLayer.tsx) — renders the mask + fog rings as `GeoJSON` layers with graduated opacity.
-- [public/routes/](public/routes/) — bundled sample GPX workout files.
+Keep pure logic (GPX, filter, age, backup) in plain functions with Vitest tests. Don't write tests for UI glue.
 
 ## Conventions
 
-- **GeoJSON coordinate order is `[lng, lat]`** (Turf/GeoJSON), but `RoutePoint` and Leaflet use `{ lat, lng }` / `latLng`. Keep the boundary conversions explicit — this is the most common source of bugs.
-- Components are function components with named exports (`export const X: React.FC = ...`); no default exports.
-- Prefer `useMemo`/`useEffect` for derived route/mask state, matching `MapView`.
-- Keep geospatial computation in `src/routes/`, persistence in `src/storage/`, rendering in `src/components/`.
-
-## Android / Capacitor
-
-After changing React code, rebuild the APK with `npm run build` → `npx cap sync android` → `cd android && ./gradlew assembleDebug`. Full steps and SDK setup are in [README.md](README.md#capacitor--android-build).
+- Coordinates: app and Leaflet use `{ lat, lng }`. GeoJSON (if ever used) uses `[lng, lat]`. Convert explicitly at the boundary.
+- Times are epoch milliseconds (`number`).
+- Named exports only.
+- Dexie live queries are the source of truth for routes; don't mirror them in React state.
+- No personal GPX files in git (`public/routes/` is ignored).

@@ -1,43 +1,49 @@
 # Unfogged
 
-A mobile-first map that reveals only where you have walked. Everywhere you have been is clear; everywhere else stays hidden under fog. This glossary defines the language of that reveal-by-walking model.
+A map that shows where you have walked. Visited ground is clear; everything else is under fog, and visited ground slowly fogs over again with time.
 
-## Fog & Reveal
+## Fog
 
 **Fog**:
-The obscuring overlay that hides every part of the map you have not yet walked through.
-_Avoid_: Cloud, cover, shroud
+The overlay over the map. It is full where you have never been and partial where you have been, depending on how long ago that was.
+_Avoid_: Cloud, cover, shroud, mask
 
-**Reveal**:
-The act of clearing Fog by walking through an area, uncovering the map beneath it.
-_Avoid_: Unlock, discover, explore
+**Corridor**:
+The strip of ground cleared around a route (a fixed reveal radius on each side).
+_Avoid_: Buffer, halo, ring
 
-**Mask**:
-The single shape describing all currently-fogged ground — the whole world with holes cut out wherever a Stroll Route has revealed it.
-_Avoid_: Overlay, cutout
+**Visit time**:
+When a route was walked (its end, else its start). It decides how foggy that route's corridor is. Where corridors overlap, the latest visit wins.
+_Avoid_: Age, timestamp
 
-**Fog Ring**:
-A graduated band of partial Fog hugging the edge of a revealed area, fading from clear to fully fogged as it moves away from the walked path.
-_Avoid_: Halo, gradient, feather
+**Undated**:
+A route with no known visit time. Its corridor is cleared in its own style and never ages.
+_Avoid_: Unknown age, default date
 
 ## Routes
 
-**Stroll Route**:
-A single walked path — an ordered sequence of positions that reveals the ground it passes through. The central unit the whole model is built around.
-_Avoid_: Track, trail, trip, walk, workout
+**Route**:
+One walk: a name, a source, a visit time if known, and one or more segments. The central unit of the app.
+_Avoid_: Track, trail, trip, workout, stroll route
+
+**Segment**:
+A continuous run of route points. A route splits into segments at GPS gaps or GPX `<trkseg>` boundaries; no corridor is drawn between segments.
+_Avoid_: Leg, part
 
 **Route Point**:
-One position sample along a Stroll Route.
-_Avoid_: Waypoint, node, coordinate, fix
+One position on a route, optionally with a time.
+_Avoid_: Waypoint, node, fix
+
+**Fix**:
+One raw position reading from the device's GPS, before filtering. Accepted fixes become route points.
+_Avoid_: Sample, reading
+
+**Recorded Route**:
+A route recorded in the app.
 
 **Imported Route**:
-A Stroll Route loaded from the app's own bundled sample walks.
-_Avoid_: Preset, seed route, built-in
+A route imported from a GPX file.
 
-**Uploaded Route**:
-A Stroll Route the user brings in from their own recorded file.
-_Avoid_: External route, user route
-
-**Live Route**:
-The Stroll Route being recorded right now from the device's live position as the user walks.
-_Avoid_: Current route, tracking route, active route
+**Backup**:
+One file containing all routes. Restoring it merges the routes into the existing ones.
+_Avoid_: Export, sync
