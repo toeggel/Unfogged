@@ -7,7 +7,7 @@ argument-hint: "Optionally: 'release' for a release build instead of debug"
 
 Rebuild the Android APK from the current web source. Run each step and stop if one fails, reporting the error.
 
-1. Build the web app: `npm run build`
+1. Build and check the web app: `npm run check`
 2. Sync into the Android project: `npx cap sync android`
 3. Assemble the APK from the `android/` folder:
    - Debug (default): `cd android; ./gradlew assembleDebug`
