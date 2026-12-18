@@ -13,6 +13,17 @@ Work comes from the [backlog](docs/backlog/README.md); follow its workflow. Dire
 - Docs for humans: short and only what matters. Don't add docs that nobody asked for.
 - Don't bury the owner in questions. Pick a sensible default, mention it in the PR, and ask only when truly blocked.
 
+## Approval for risky actions
+
+Work on repository files, run checks, commit, push branches and open PRs without asking. Before the following actions, explain the impact and get the owner's approval:
+
+- Discarding changes you did not make, rewriting shared Git history or deleting unmerged branches.
+- Changing or deleting personal data or pre-existing untracked or ignored files, except generated build outputs and caches.
+- Changing files outside the repository, except generated build outputs and caches.
+- Pushing to `main`, merging, deploying or publishing releases.
+- Accessing secrets, changing system settings or installing software globally.
+- Sending personal data or secrets to an external service.
+
 ## Stack
 
 React 19, TypeScript (strict), Vite, Tailwind 4, Leaflet + react-leaflet, Dexie (IndexedDB), Vitest, Capacitor 8 (Android).
