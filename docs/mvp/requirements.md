@@ -76,6 +76,7 @@ Decide during implementation or later:
 - technology changes
 - statistics and other extras
 - performance work for very large histories
+- an illustrated (isometric) base map — possible later; the MVP only keeps altitude and a replaceable fog projection ([idea](../ideas/illustrated-map.md))
 
 ## Implementation
 

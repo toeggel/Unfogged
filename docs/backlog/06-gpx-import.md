@@ -10,6 +10,7 @@ Import GPX files into storage and show the stored routes as lines on the map.
 
 - One route per `<trk>` and one segment per `<trkseg>`. Treat `<rte>` and other elements as unsupported and ignore them.
 - Drop points with invalid lat/lng. Keep only segments with at least 2 points. Drop tracks with no segments.
+- Keep `<ele>` as `alt` when it is a valid number.
 - `startedAt`/`endedAt` = min/max of the valid `<time>` values; leave them undefined if there are none. Never guess a date.
 - `name` = `<trk><name>`, else the file name without its extension.
 - `id` = `fingerprint(segments)`, `source: 'imported'`. No simplification.

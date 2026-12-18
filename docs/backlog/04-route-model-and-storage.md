@@ -13,6 +13,7 @@ interface RoutePoint {
   lat: number;
   lng: number;
   time?: number;
+  alt?: number; // metres; kept for a possible illustrated map, can't be recovered later
 }
 interface Route {
   id: string;

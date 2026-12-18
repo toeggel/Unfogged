@@ -7,7 +7,7 @@ Prove that GPS recording keeps working on Android with the screen off for at lea
 ## Scope
 
 1. Add `@capacitor-community/background-geolocation` (or a better-maintained alternative, if you find one that supports Capacitor 8). Set up the Android manifest permissions it needs: fine/coarse location, foreground service (+ location type) and post notifications.
-2. Write a thin wrapper `src/recording/location.ts`: `start(onFix: (fix) => void): Promise<stop>`. A fix has `{ lat, lng, accuracy, time }`. On the web, use `navigator.geolocation.watchPosition`.
+2. Write a thin wrapper `src/recording/location.ts`: `start(onFix: (fix) => void): Promise<stop>`. A fix has `{ lat, lng, accuracy, time, alt? }` (`alt` in metres, when the device reports it). On the web, use `navigator.geolocation.watchPosition`.
 3. Temporary spike screen: Start/Stop button and a live readout of the fix count, first/last fix time, largest gap between fixes, and last accuracy. Keep the fixes in memory only.
 4. Open the PR. The owner installs the CI APK, walks 30+ minutes with the screen off, and reports back.
 5. After the owner confirms, in the same PR: write ADR `0004-background-location.md` (plugin, result, known limits), remove the spike screen, and keep the wrapper and permissions.

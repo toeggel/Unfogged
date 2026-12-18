@@ -15,7 +15,7 @@ Manually start and stop recording a walk. Recording continues with the screen of
 `src/recording/useRecording.ts`:
 
 - **Start**: create a route (`crypto.randomUUID()`, `source: 'recorded'`, name = local date/time, `startedAt`, `recording: true`) and start the location wrapper from ticket 03.
-- On each fix, apply the filter. If accepted, update the route and `putRoute` it.
+- On each fix, apply the filter. If accepted, append `{ lat, lng, time, alt }`, update the route and `putRoute` it.
 - **Stop**: stop location, set `endedAt`, clear `recording`, and save. Delete the route if it has fewer than 2 points.
 - On app start, finish any route still marked `recording` (crash or kill): set `endedAt` from its last point and clear the flag. No resume.
 

@@ -8,13 +8,15 @@ The core feature: canvas fog where each spot's fog reflects the time since its l
 
 `src/fog/FogLayer.ts`: a custom `L.Layer` with a canvas sized to the map container, placed in a pane above the tiles and below the route lines.
 
+`src/fog/drawFog.ts`: the drawing itself, free of Leaflet: `drawFog(ctx, routes, now, toPixel, metresPerPixel)`, where `toPixel(lat, lng)` returns canvas `{ x, y }`. `FogLayer` only calls it with `latLngToContainerPoint`. This keeps a different base map possible later ([idea](../ideas/illustrated-map.md)); don't add any further projection abstraction.
+
 Redraw on `moveend`, `zoomend`, `resize`, and while panning (`move`, throttled with `requestAnimationFrame`), and whenever the routes change.
 
 Each draw:
 
 1. Clear, then fill with the unvisited fog: `rgba(FOG_COLOR, 0.85)`.
 2. Sort routes: undated first, then dated by `visitTime` ascending. Skip routes whose bounds are outside the viewport (with padding).
-3. For each route, build one path with all its segments (`latLngToContainerPoint`), using round caps and joins and `lineWidth = max(2 * REVEAL_RADIUS_M / metresPerPixel, 4)`. Then:
+3. For each route, build one path with all its segments (`toPixel`), using round caps and joins and `lineWidth = max(2 * REVEAL_RADIUS_M / metresPerPixel, 4)`. Then:
    - Stroke with `destination-out` to clear the corridor.
    - Stroke with `source-over` in the fog colour at `ageOpacity(visitTime, now)`, or the undated style.
 
