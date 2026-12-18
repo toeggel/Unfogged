@@ -5,7 +5,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 
 | #   | Ticket                                                        | Status | Depends on | Device test |
 | --- | ------------------------------------------------------------- | ------ | ---------- | ----------- |
-| 01  | [Clean skeleton](01-clean-skeleton.md)                        | todo   | –          |             |
+| 01  | [Clean skeleton](01-clean-skeleton.md)                        | done   | –          |             |
 | 02  | [CI and debug APK](02-ci.md)                                  | todo   | 01         |             |
 | 03  | [Spike: background location](03-spike-background-location.md) | todo   | 02         | yes         |
 | 04  | [Route model and storage](04-route-model-and-storage.md)      | todo   | 01         |             |

@@ -36,6 +36,7 @@ coverage/
 # Misc
 *.local
 *.log
+public/routes/
 
 # Tailwind JIT cache
 .tailwindcss/

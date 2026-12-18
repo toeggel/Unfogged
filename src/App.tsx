@@ -1,10 +1,7 @@
 import React from "react";
-import { MapView } from "./components/MapView";
 
-export const App: React.FC = () => {
-  return (
-    <div className="flex flex-col h-screen">
-      <MapView />
-    </div>
-  );
-};
+export const App: React.FC = () => (
+  <main className="h-screen w-screen flex items-center justify-center">
+    <h1>Unfogged</h1>
+  </main>
+);
