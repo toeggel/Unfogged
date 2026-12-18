@@ -1,6 +1,7 @@
 # Backlog
 
 One file per ticket. This table is the only place for status: `todo`, `blocked` or `done`.
+After a long break, use `/resume` for a concise project recap and next step.
 
 | #   | Ticket                                                        | Status | Depends on | Device test |
 | --- | ------------------------------------------------------------- | ------ | ---------- | ----------- |
@@ -31,3 +32,9 @@ One file per ticket. This table is the only place for status: `todo`, `blocked` 
 **Decisions:** add a short ADR in [docs/adr](../adr/) for decisions that are non-obvious or hard to reverse.
 
 **New work** found along the way becomes a new ticket file and row here, not scope creep.
+
+## Notes
+
+Only keep context here that is not already in a ticket, PR, ADR or the code. Remove notes once stale.
+
+- Nothing yet.
