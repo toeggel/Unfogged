@@ -23,6 +23,7 @@ React 19, TypeScript (strict), Vite, Tailwind 4, Leaflet + react-leaflet, Dexie 
 - `npm run check` — typecheck, tests and build. Must pass before every PR.
 - `npm run format` — Prettier (120 columns). A pre-commit hook also formats staged files.
 - APK: see [.github/skills/rebuild-apk](.github/skills/rebuild-apk/SKILL.md). CI also builds a debug APK for every PR.
+- Before finishing implementation, load and follow the [review skill](.github/skills/review/SKILL.md). Before creating a PR, load and follow the [pr skill](.github/skills/pr/SKILL.md).
 
 ## Structure
 
