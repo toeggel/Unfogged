@@ -8,6 +8,7 @@ description: "Review Unfogged changes for correctness and simplicity before impl
 Review the ticket and all proposed changes against the base branch, including staged, unstaged and untracked files. Read surrounding code where needed to understand the behavior.
 
 - **Correctness:** Check acceptance criteria, edge cases, regressions and error handling. Look for missing tests for changed behavior and risks to data.
+- **UX:** For UI changes, check the result on a phone-sized screen. Is it visually clear, easy to use, and obvious what happened? Flag confusing states or controls; prefer simple fixes over extra features.
 - **Formatting:** Check changed files with the existing formatter where applicable.
 - **Quality:** Prefer the simplest solution that meets the goal. Look for unnecessary abstractions, configuration, duplication, complex control flow and other code smells. Apply repository conventions and relevant best practices, not hypothetical future needs.
 
