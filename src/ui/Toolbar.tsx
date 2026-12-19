@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
-import type { LatLngLiteral } from "leaflet";
+import { latLngBounds } from "leaflet";
+import type { LatLngExpression, LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
 
 import { parseGpx } from "../routes/gpx";
@@ -55,6 +56,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
 
     const addedRoutes = await addMissingRoutes(parsedRoutes);
     const duplicateRoutes = parsedRoutes.length - addedRoutes;
+    if (parsedRoutes.length > 0) {
+      const positions: LatLngExpression[] = parsedRoutes.flatMap((route) =>
+        route.segments.flatMap((segment) => segment.map((point) => ({ lat: point.lat, lng: point.lng }))),
+      );
+      map.fitBounds(latLngBounds(positions), { paddingTopLeft: [32, 32], paddingBottomRight: [32, 160], maxZoom: 16 });
+    }
+
     alert(`Imported ${addedRoutes} routes, ${duplicateRoutes} duplicates, ${failedFiles} files failed`);
     event.target.value = "";
   };
