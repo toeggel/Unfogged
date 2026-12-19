@@ -3,6 +3,8 @@ import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "rea
 import type { LatLngLiteral } from "leaflet";
 
 import { Toolbar } from "../ui/Toolbar";
+import { useRoutes } from "../storage/db";
+import { RouteLines } from "./RouteLines";
 
 interface SavedMapView {
   center: LatLngLiteral;
@@ -64,6 +66,7 @@ const SaveMapView: React.FC = () => {
 export const MapScreen: React.FC = () => {
   const [initialView] = useState(getSavedMapView);
   const [location, setLocation] = useState<LatLngLiteral | null>(null);
+  const routes = useRoutes();
   const handleLocationFound = useCallback((position: LatLngLiteral): void => {
     setLocation(position);
   }, []);
@@ -76,6 +79,7 @@ export const MapScreen: React.FC = () => {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <SaveMapView />
+        <RouteLines routes={routes} />
         {location && (
           <CircleMarker
             center={location}

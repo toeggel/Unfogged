@@ -1,7 +1,11 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import type { LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
+
+import { parseGpx } from "../routes/gpx";
+import { type Route } from "../routes/route";
+import { addMissingRoutes } from "../storage/db";
 
 interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
@@ -9,6 +13,7 @@ interface ToolbarProps {
 
 export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
   const map = useMap();
+  const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,6 +37,28 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
     }
   };
 
+  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) {
+      return;
+    }
+
+    const parsedRoutes: Route[] = [];
+    let failedFiles = 0;
+    for (const file of files) {
+      try {
+        parsedRoutes.push(...parseGpx(await file.text(), file.name));
+      } catch {
+        failedFiles += 1;
+      }
+    }
+
+    const addedRoutes = await addMissingRoutes(parsedRoutes);
+    const duplicateRoutes = parsedRoutes.length - addedRoutes;
+    alert(`Imported ${addedRoutes} routes, ${duplicateRoutes} duplicates, ${failedFiles} files failed`);
+    event.target.value = "";
+  };
+
   return (
     <div className="absolute inset-x-0 bottom-0 z-[1000] flex flex-col items-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
       {error && (
@@ -47,6 +74,21 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
       >
         {isLocating ? "Locating..." : "Locate"}
       </button>
+      <button
+        type="button"
+        className="mt-2 min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
+        onClick={() => fileInput.current?.click()}
+      >
+        Import
+      </button>
+      <input
+        ref={fileInput}
+        className="hidden"
+        type="file"
+        accept=".gpx,application/gpx+xml"
+        multiple
+        onChange={handleImport}
+      />
     </div>
   );
 };
