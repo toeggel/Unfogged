@@ -9,12 +9,12 @@ describe("parseGpx", () => {
     const routes = parseGpx(
       `<gpx>
         <trk><name>Morning</name><trkseg>
-          <trkpt lat="47.1" lng="8.1"><ele>500</ele><time>2026-01-01T10:00:00Z</time></trkpt>
-          <trkpt lat="47.2" lng="8.2"><ele>510</ele><time>2026-01-01T11:00:00Z</time></trkpt>
+          <trkpt lat="47.1" lon="8.1"><ele>500</ele><time>2026-01-01T10:00:00Z</time></trkpt>
+          <trkpt lat="47.2" lon="8.2"><ele>510</ele><time>2026-01-01T11:00:00Z</time></trkpt>
         </trkseg><trkseg>
-          <trkpt lat="47.3" lng="8.3"></trkpt><trkpt lat="47.4" lng="8.4"></trkpt>
+          <trkpt lat="47.3" lon="8.3"></trkpt><trkpt lat="47.4" lon="8.4"></trkpt>
         </trkseg></trk>
-        <trk><trkseg><trkpt lat="48" lng="9"></trkpt><trkpt lat="48.1" lng="9.1"></trkpt></trkseg></trk>
+        <trk><trkseg><trkpt lat="48" lon="9"></trkpt><trkpt lat="48.1" lon="9.1"></trkpt></trkseg></trk>
       </gpx>`,
       "walk.gpx",
     );
@@ -30,11 +30,12 @@ describe("parseGpx", () => {
   it("drops invalid points and short segments", () => {
     const routes = parseGpx(
       `<gpx><trk><trkseg>
-        <trkpt lat="bad" lng="8.1"></trkpt>
-        <trkpt lat="47.1" lng="bad"></trkpt>
-        <trkpt lat="47.1" lng="8.1"></trkpt>
-        <trkpt lat="47.2" lng="8.2"></trkpt>
-      </trkseg><trkseg><trkpt lat="49" lng="10"></trkpt></trkseg></trk></gpx>`,
+        <trkpt lat="bad" lon="8.1"></trkpt>
+        <trkpt lat="47.1" lon="bad"></trkpt>
+        <trkpt lat="47.15"></trkpt>
+        <trkpt lat="47.1" lon="8.1"></trkpt>
+        <trkpt lat="47.2" lon="8.2"></trkpt>
+      </trkseg><trkseg><trkpt lat="49" lon="10"></trkpt></trkseg></trk></gpx>`,
       "invalid.gpx",
     );
 
@@ -46,8 +47,8 @@ describe("parseGpx", () => {
   it("leaves dates undefined when no valid times exist and falls back to file name", () => {
     const routes = parseGpx(
       `<gpx><trk><trkseg>
-        <trkpt lat="47.1" lng="8.1"><ele>not-a-number</ele><time>bad</time></trkpt>
-        <trkpt lat="47.2" lng="8.2"></trkpt>
+        <trkpt lat="47.1" lon="8.1"><ele>not-a-number</ele><time>bad</time></trkpt>
+        <trkpt lat="47.2" lon="8.2"></trkpt>
       </trkseg></trk></gpx>`,
       "afternoon.walk.gpx",
     );
@@ -61,9 +62,9 @@ describe("parseGpx", () => {
   it("keeps the first and last point of a closed loop", () => {
     const routes = parseGpx(
       `<gpx><trk><trkseg>
-        <trkpt lat="47.1" lng="8.1"></trkpt>
-        <trkpt lat="47.2" lng="8.2"></trkpt>
-        <trkpt lat="47.1" lng="8.1"></trkpt>
+        <trkpt lat="47.1" lon="8.1"></trkpt>
+        <trkpt lat="47.2" lon="8.2"></trkpt>
+        <trkpt lat="47.1" lon="8.1"></trkpt>
       </trkseg></trk></gpx>`,
       "loop.gpx",
     );

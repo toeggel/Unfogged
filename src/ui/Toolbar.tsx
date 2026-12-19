@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import { latLngBounds } from "leaflet";
 import type { LatLngExpression, LatLngLiteral } from "leaflet";
@@ -17,6 +17,16 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
   const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [importResult, setImportResult] = useState<{ message: string; hasErrors: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!importResult || importResult.hasErrors) {
+      return;
+    }
+
+    const timer = setTimeout(() => setImportResult(null), 6000);
+    return () => clearTimeout(timer);
+  }, [importResult]);
 
   const handleLocate = async (): Promise<void> => {
     setError(null);
@@ -44,11 +54,18 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
       return;
     }
 
+    setImportResult(null);
     const parsedRoutes: Route[] = [];
     let failedFiles = 0;
     for (const file of files) {
       try {
-        parsedRoutes.push(...parseGpx(await file.text(), file.name));
+        const routes = parseGpx(await file.text(), file.name);
+        if (routes.length === 0) {
+          failedFiles += 1;
+          continue;
+        }
+
+        parsedRoutes.push(...routes);
       } catch {
         failedFiles += 1;
       }
@@ -63,12 +80,28 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
       map.fitBounds(latLngBounds(positions), { paddingTopLeft: [32, 32], paddingBottomRight: [32, 160], maxZoom: 16 });
     }
 
-    alert(`Imported ${addedRoutes} routes, ${duplicateRoutes} duplicates, ${failedFiles} files failed`);
+    setImportResult({
+      message: `Imported ${addedRoutes} routes, ${duplicateRoutes} duplicates, ${failedFiles} files failed`,
+      hasErrors: failedFiles > 0,
+    });
     event.target.value = "";
   };
 
   return (
     <div className="absolute inset-x-0 bottom-0 z-[1000] flex flex-col items-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      {importResult && (
+        <div className="mb-2 flex max-w-xs items-center gap-3 rounded bg-slate-900 px-4 py-2 text-sm text-white shadow">
+          <p role="status">{importResult.message}</p>
+          <button
+            type="button"
+            className="min-h-11 min-w-11 font-medium"
+            aria-label="Dismiss import result"
+            onClick={() => setImportResult(null)}
+          >
+            Close
+          </button>
+        </div>
+      )}
       {error && (
         <p className="mb-2 max-w-xs rounded bg-white px-3 py-2 text-sm text-red-700 shadow" role="alert">
           {error}

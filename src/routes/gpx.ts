@@ -18,8 +18,14 @@ export const parseGpx = (xml: string, fileName: string): Route[] => {
     .map((track) => {
       const segments = Array.from(track.querySelectorAll("trkseg")).flatMap((segmentElement) => {
         const points = Array.from(segmentElement.querySelectorAll("trkpt")).flatMap((pointElement) => {
-          const lat = Number(pointElement.getAttribute("lat"));
-          const lng = Number(pointElement.getAttribute("lng"));
+          const latitude = pointElement.getAttribute("lat");
+          const longitude = pointElement.getAttribute("lon");
+          if (latitude === null || latitude.trim() === "" || longitude === null || longitude.trim() === "") {
+            return [];
+          }
+
+          const lat = Number(latitude);
+          const lng = Number(longitude);
           if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
             return [];
           }
