@@ -6,6 +6,7 @@ on:
     branches:
       - rewrite
       - main
+      - t03-background-location
 
 permissions:
   contents: read

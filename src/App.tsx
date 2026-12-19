@@ -1,18 +1,26 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 
 import { startLocationTracking, type LocationFix, type StopLocationTracking } from "./recording/location";
+import { addFixToSummary, emptySpikeSummary, readSpikeSummary, saveSpikeSummary } from "./recording/spike-summary";
 
 export const App: React.FC = () => {
-  const [fixes, setFixes] = useState<LocationFix[]>([]);
+  const [summary, setSummary] = useState(readSpikeSummary);
+  const summaryRef = useRef(summary);
   const [recording, setRecording] = useState(false);
   const stopRef = useRef<StopLocationTracking | null>(null);
 
   const handleFix = useCallback((fix: LocationFix) => {
-    setFixes((currentFixes) => [...currentFixes, fix]);
+    const updated = addFixToSummary(summaryRef.current, fix);
+    saveSpikeSummary(updated);
+    summaryRef.current = updated;
+    setSummary(updated);
   }, []);
 
   const handleStart = useCallback(async () => {
-    setFixes([]);
+    const empty = emptySpikeSummary();
+    saveSpikeSummary(empty);
+    summaryRef.current = empty;
+    setSummary(empty);
     stopRef.current = await startLocationTracking(handleFix);
     setRecording(true);
   }, [handleFix]);
@@ -22,24 +30,6 @@ export const App: React.FC = () => {
     stopRef.current = null;
     setRecording(false);
   }, []);
-
-  const stats = useMemo(() => {
-    let largestGap = 0;
-
-    for (let index = 1; index < fixes.length; index += 1) {
-      const gap = fixes[index].time - fixes[index - 1].time;
-      if (gap > largestGap) {
-        largestGap = gap;
-      }
-    }
-
-    return {
-      firstFixTime: fixes[0]?.time,
-      lastFixTime: fixes.at(-1)?.time,
-      largestGap,
-      lastAccuracy: fixes.at(-1)?.accuracy,
-    };
-  }, [fixes]);
 
   return (
     <main className="h-screen w-screen p-6 flex flex-col gap-6">
@@ -51,17 +41,18 @@ export const App: React.FC = () => {
       >
         {recording ? "Stop" : "Start"}
       </button>
+      <p>Summary is saved on this device. Starting a new recording clears it.</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         <dt>Fix count</dt>
-        <dd>{fixes.length}</dd>
+        <dd>{summary.count}</dd>
         <dt>First fix time</dt>
-        <dd>{stats.firstFixTime ? new Date(stats.firstFixTime).toLocaleString() : "-"}</dd>
+        <dd>{summary.firstFixTime === undefined ? "-" : new Date(summary.firstFixTime).toLocaleString()}</dd>
         <dt>Last fix time</dt>
-        <dd>{stats.lastFixTime ? new Date(stats.lastFixTime).toLocaleString() : "-"}</dd>
+        <dd>{summary.lastFixTime === undefined ? "-" : new Date(summary.lastFixTime).toLocaleString()}</dd>
         <dt>Largest gap</dt>
-        <dd>{stats.largestGap ? `${Math.round(stats.largestGap / 1000)} s` : "-"}</dd>
+        <dd>{summary.count < 2 ? "-" : `${summary.largestGap / 1000} s`}</dd>
         <dt>Last accuracy</dt>
-        <dd>{stats.lastAccuracy === undefined ? "-" : `${Math.round(stats.lastAccuracy)} m`}</dd>
+        <dd>{summary.lastAccuracy === undefined ? "-" : `${Math.round(summary.lastAccuracy)} m`}</dd>
       </dl>
     </main>
   );
