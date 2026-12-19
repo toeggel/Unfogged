@@ -23,6 +23,7 @@ export const fingerprint = (segments: RoutePoint[][]): string => {
       lat: Math.round(point.lat * 1_000_000) / 1_000_000,
       lng: Math.round(point.lng * 1_000_000) / 1_000_000,
       time: point.time,
+      alt: point.alt,
     })),
   );
 
