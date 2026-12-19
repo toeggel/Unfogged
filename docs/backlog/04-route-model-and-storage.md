@@ -32,7 +32,7 @@ interface Route {
 `src/storage/db.ts` (Dexie, table `routes`, primary key `id`, index `startedAt`):
 
 - `useRoutes()`: a live query returning all routes.
-- `putRoute(route)`, `addRoutesIfAbsent(routes): Promise<number>` (returns how many were added), `deleteRoute(id)`, `deleteAllRoutes()`.
+- `putRoute(route)`, `addMissingRoutes(routes): Promise<number>` (returns how many were added), `deleteRoute(id)`, `deleteAllRoutes()`.
 
 ## Out of scope
 
@@ -42,6 +42,6 @@ UI. Migrations.
 
 Vitest (with `fake-indexeddb`) covers:
 
-- `addRoutesIfAbsent` skips existing ids and returns the added count.
+- `addMissingRoutes` skips existing ids and returns the added count.
 - The fingerprint is stable for the same input and differs for different input.
 - `visitTime` falls back correctly.
