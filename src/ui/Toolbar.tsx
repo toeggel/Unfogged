@@ -1,0 +1,52 @@
+import React, { useState } from "react";
+import { Geolocation } from "@capacitor/geolocation";
+import type { LatLngLiteral } from "leaflet";
+import { useMap } from "react-leaflet";
+
+interface ToolbarProps {
+  onLocationFound: (position: LatLngLiteral) => void;
+}
+
+export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
+  const map = useMap();
+  const [isLocating, setIsLocating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleLocate = async (): Promise<void> => {
+    setError(null);
+    setIsLocating(true);
+
+    try {
+      const position = await Geolocation.getCurrentPosition({ enableHighAccuracy: true });
+      const coordinates: LatLngLiteral = { lat: position.coords.latitude, lng: position.coords.longitude };
+      onLocationFound(coordinates);
+      map.flyTo(coordinates, 16);
+    } catch (locationError) {
+      setError(
+        locationError instanceof Error
+          ? `Could not get your location: ${locationError.message}`
+          : "Could not get your location.",
+      );
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
+  return (
+    <div className="absolute inset-x-0 bottom-0 z-[1000] flex flex-col items-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      {error && (
+        <p className="mb-2 max-w-xs rounded bg-white px-3 py-2 text-sm text-red-700 shadow" role="alert">
+          {error}
+        </p>
+      )}
+      <button
+        type="button"
+        className="min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
+        onClick={handleLocate}
+        disabled={isLocating}
+      >
+        {isLocating ? "Locating..." : "Locate"}
+      </button>
+    </div>
+  );
+};
