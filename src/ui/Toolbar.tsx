@@ -10,9 +10,11 @@ import { addMissingRoutes } from "../storage/db";
 
 interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
+  showRouteLines: boolean;
+  onToggleRouteLines: () => void;
 }
 
-export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
+export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLines, onToggleRouteLines }) => {
   const map = useMap();
   const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -114,6 +116,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
         disabled={isLocating}
       >
         {isLocating ? "Locating..." : "Locate"}
+      </button>
+      <button
+        type="button"
+        className="mt-2 min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
+        aria-pressed={showRouteLines}
+        onClick={onToggleRouteLines}
+      >
+        Lines: {showRouteLines ? "On" : "Off"}
       </button>
       <button
         type="button"
