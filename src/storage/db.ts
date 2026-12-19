@@ -20,7 +20,7 @@ export const useRoutes = (): Route[] => useLiveQuery(() => db.routes.toArray(), 
 
 export const putRoute = async (route: Route): Promise<string> => db.routes.put(route);
 
-export const addRoutesIfAbsent = async (routes: Route[]): Promise<number> => {
+export const addMissingRoutes = async (routes: Route[]): Promise<number> => {
   if (routes.length === 0) {
     return 0;
   }

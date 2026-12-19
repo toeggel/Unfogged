@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { type Route } from "../routes/route";
-import { addRoutesIfAbsent, db, deleteAllRoutes, putRoute } from "./db";
+import { addMissingRoutes, db, deleteAllRoutes, putRoute } from "./db";
 
 const route = (id: string): Route => ({
   id,
@@ -21,7 +21,7 @@ describe("route storage", () => {
   it("skips existing ids and reports how many routes were added", async () => {
     await putRoute(route("existing"));
 
-    const added = await addRoutesIfAbsent([route("existing"), route("new"), route("new")]);
+    const added = await addMissingRoutes([route("existing"), route("new"), route("new")]);
 
     expect(added).toBe(1);
     expect(await db.routes.count()).toBe(2);

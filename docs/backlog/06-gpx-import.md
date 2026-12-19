@@ -17,7 +17,7 @@ Import GPX files into storage and show the stored routes as lines on the map.
 
 UI:
 
-- **Import** toolbar button. It opens a file picker (multiple `.gpx`), parses the files, calls `addRoutesIfAbsent`, then shows one message: "Imported X routes, Y duplicates, Z files failed". `alert` is fine.
+- **Import** toolbar button. It opens a file picker (multiple `.gpx`), parses the files, calls `addMissingRoutes`, then shows one message: "Imported X routes, Y duplicates, Z files failed". `alert` is fine.
 - `src/map/RouteLines.tsx`: draws every route segment as a thin polyline. It is always on in this ticket; ticket 07 adds the toggle.
 
 ## Acceptance

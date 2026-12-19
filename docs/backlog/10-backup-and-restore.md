@@ -14,7 +14,7 @@ Back up all routes to one file and restore them by merging ([ADR 0003](../adr/00
 UI, inside the route list from ticket 09:
 
 - **Backup**: on the web, download `unfogged-backup-YYYY-MM-DD.json`. On native, write it with `@capacitor/filesystem` (cache dir) and open the share sheet with `@capacitor/share`.
-- **Restore**: file picker → `parseBackup` → `addRoutesIfAbsent`. Show "Restored X routes, Y already present", or the error message.
+- **Restore**: file picker → `parseBackup` → `addMissingRoutes`. Show "Restored X routes, Y already present", or the error message.
 
 ## Acceptance
 
