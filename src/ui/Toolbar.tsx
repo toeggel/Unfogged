@@ -1,7 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
-import type { LatLngLiteral } from "leaflet";
+import { latLngBounds } from "leaflet";
+import type { LatLngExpression, LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
+
+import { parseGpx } from "../routes/gpx";
+import { type Route } from "../routes/route";
+import { addMissingRoutes } from "../storage/db";
 
 interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
@@ -9,8 +14,19 @@ interface ToolbarProps {
 
 export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
   const map = useMap();
+  const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [importResult, setImportResult] = useState<{ message: string; hasErrors: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!importResult || importResult.hasErrors) {
+      return;
+    }
+
+    const timer = setTimeout(() => setImportResult(null), 6000);
+    return () => clearTimeout(timer);
+  }, [importResult]);
 
   const handleLocate = async (): Promise<void> => {
     setError(null);
@@ -32,8 +48,60 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
     }
   };
 
+  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) {
+      return;
+    }
+
+    setImportResult(null);
+    const parsedRoutes: Route[] = [];
+    let failedFiles = 0;
+    for (const file of files) {
+      try {
+        const routes = parseGpx(await file.text(), file.name);
+        if (routes.length === 0) {
+          failedFiles += 1;
+          continue;
+        }
+
+        parsedRoutes.push(...routes);
+      } catch {
+        failedFiles += 1;
+      }
+    }
+
+    const addedRoutes = await addMissingRoutes(parsedRoutes);
+    const duplicateRoutes = parsedRoutes.length - addedRoutes;
+    if (parsedRoutes.length > 0) {
+      const positions: LatLngExpression[] = parsedRoutes.flatMap((route) =>
+        route.segments.flatMap((segment) => segment.map((point) => ({ lat: point.lat, lng: point.lng }))),
+      );
+      map.fitBounds(latLngBounds(positions), { paddingTopLeft: [32, 32], paddingBottomRight: [32, 160], maxZoom: 16 });
+    }
+
+    setImportResult({
+      message: `Imported ${addedRoutes} routes, ${duplicateRoutes} duplicates, ${failedFiles} files failed`,
+      hasErrors: failedFiles > 0,
+    });
+    event.target.value = "";
+  };
+
   return (
     <div className="absolute inset-x-0 bottom-0 z-[1000] flex flex-col items-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      {importResult && (
+        <div className="mb-2 flex max-w-xs items-center gap-3 rounded bg-slate-900 px-4 py-2 text-sm text-white shadow">
+          <p role="status">{importResult.message}</p>
+          <button
+            type="button"
+            className="min-h-11 min-w-11 font-medium"
+            aria-label="Dismiss import result"
+            onClick={() => setImportResult(null)}
+          >
+            Close
+          </button>
+        </div>
+      )}
       {error && (
         <p className="mb-2 max-w-xs rounded bg-white px-3 py-2 text-sm text-red-700 shadow" role="alert">
           {error}
@@ -47,6 +115,21 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound }) => {
       >
         {isLocating ? "Locating..." : "Locate"}
       </button>
+      <button
+        type="button"
+        className="mt-2 min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
+        onClick={() => fileInput.current?.click()}
+      >
+        Import
+      </button>
+      <input
+        ref={fileInput}
+        className="hidden"
+        type="file"
+        accept=".gpx,application/gpx+xml"
+        multiple
+        onChange={handleImport}
+      />
     </div>
   );
 };

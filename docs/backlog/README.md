@@ -10,7 +10,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 03  | [Spike: background location](03-spike-background-location.md) | todo   | 02         | yes         |
 | 04  | [Route model and storage](04-route-model-and-storage.md)      | done   | 01         |             |
 | 05  | [Map screen](05-map-screen.md)                                | done   | 01         |             |
-| 06  | [GPX import and route lines](06-gpx-import.md)                | todo   | 04, 05     |             |
+| 06  | [GPX import and route lines](06-gpx-import.md)                | done   | 04, 05     |             |
 | 07  | [Fog](07-fog.md)                                              | todo   | 06         | yes         |
 | 08  | [Recording](08-recording.md)                                  | todo   | 03, 07     | yes         |
 | 09  | [Route list and delete](09-route-list.md)                     | todo   | 04, 05     |             |
