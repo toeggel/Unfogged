@@ -4,9 +4,7 @@ import { latLngBounds } from "leaflet";
 import type { LatLngExpression, LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
 
-import { parseGpx } from "../routes/gpx";
-import { type Route } from "../routes/route";
-import { addMissingRoutes } from "../storage/db";
+import { importGpxFiles } from "../routes/import-gpx";
 
 interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
@@ -56,37 +54,33 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
       return;
     }
 
+    const input = event.currentTarget;
+    setError(null);
     setImportResult(null);
-    const parsedRoutes: Route[] = [];
-    let failedFiles = 0;
-    for (const file of files) {
-      try {
-        const routes = parseGpx(await file.text(), file.name);
-        if (routes.length === 0) {
-          failedFiles += 1;
-          continue;
-        }
-
-        parsedRoutes.push(...routes);
-      } catch {
-        failedFiles += 1;
+    try {
+      const result = await importGpxFiles(files);
+      if (result.routes.length > 0) {
+        const positions: LatLngExpression[] = result.routes.flatMap((route) =>
+          route.segments.flatMap((segment) => segment.map((point) => ({ lat: point.lat, lng: point.lng }))),
+        );
+        map.fitBounds(latLngBounds(positions), {
+          paddingTopLeft: [32, 32],
+          paddingBottomRight: [32, 160],
+          maxZoom: 16,
+        });
       }
-    }
 
-    const addedRoutes = await addMissingRoutes(parsedRoutes);
-    const duplicateRoutes = parsedRoutes.length - addedRoutes;
-    if (parsedRoutes.length > 0) {
-      const positions: LatLngExpression[] = parsedRoutes.flatMap((route) =>
-        route.segments.flatMap((segment) => segment.map((point) => ({ lat: point.lat, lng: point.lng }))),
+      setImportResult({
+        message: `Imported ${result.addedCount} routes, ${result.duplicateCount} duplicates, ${result.failedFiles} files failed`,
+        hasErrors: result.failedFiles > 0,
+      });
+    } catch (importError) {
+      setError(
+        importError instanceof Error ? `Could not import routes: ${importError.message}` : "Could not import routes.",
       );
-      map.fitBounds(latLngBounds(positions), { paddingTopLeft: [32, 32], paddingBottomRight: [32, 160], maxZoom: 16 });
+    } finally {
+      input.value = "";
     }
-
-    setImportResult({
-      message: `Imported ${addedRoutes} routes, ${duplicateRoutes} duplicates, ${failedFiles} files failed`,
-      hasErrors: failedFiles > 0,
-    });
-    event.target.value = "";
   };
 
   return (
