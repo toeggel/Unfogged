@@ -16,6 +16,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 09  | [Route list and delete](09-route-list.md)                     | todo   | 04, 05     |             |
 | 10  | [Backup and restore](10-backup-and-restore.md)                | todo   | 09         |             |
 | 11  | [MVP acceptance](11-mvp-acceptance.md)                        | todo   | all        | yes         |
+| 13  | [Dark theme](13-dark-theme.md)                                | todo   | 08, 09, 10 |             |
 
 ## Workflow (for agents)
 
