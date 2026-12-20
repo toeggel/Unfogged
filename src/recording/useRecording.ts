@@ -5,13 +5,14 @@ import { type Route, type RoutePoint } from "../routes/route";
 import { acceptFix } from "./filter";
 import { startLocationTracking, type LocationFix, type StopLocationTracking } from "./location";
 
-interface RecordingState {
+export interface RecordingState {
   isReady: boolean;
   isRecording: boolean;
   isBusy: boolean;
   error: string | null;
   startRecording: () => Promise<void>;
   stopRecording: () => Promise<void>;
+  dismissError: () => void;
 }
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : "Unknown error");
@@ -195,6 +196,8 @@ export const useRecording = (): RecordingState => {
     }
   }, [isRecording, isStopping]);
 
+  const dismissError = useCallback((): void => setError(null), []);
+
   return {
     isReady,
     isRecording,
@@ -202,5 +205,6 @@ export const useRecording = (): RecordingState => {
     error,
     startRecording,
     stopRecording,
+    dismissError,
   };
 };
