@@ -10,9 +10,25 @@ interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
   showRouteLines: boolean;
   onToggleRouteLines: () => void;
+  isRecording: boolean;
+  recordingReady: boolean;
+  recordingBusy: boolean;
+  recordingError: string | null;
+  onStartRecording: () => void;
+  onStopRecording: () => void;
 }
 
-export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLines, onToggleRouteLines }) => {
+export const Toolbar: React.FC<ToolbarProps> = ({
+  onLocationFound,
+  showRouteLines,
+  onToggleRouteLines,
+  isRecording,
+  recordingReady,
+  recordingBusy,
+  recordingError,
+  onStartRecording,
+  onStopRecording,
+}) => {
   const map = useMap();
   const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -103,6 +119,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
           {error}
         </p>
       )}
+      {recordingError && (
+        <p className="mb-2 max-w-xs rounded bg-white px-3 py-2 text-sm text-red-700 shadow" role="alert">
+          {recordingError}
+        </p>
+      )}
       <button
         type="button"
         className="min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
@@ -110,6 +131,17 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
         disabled={isLocating}
       >
         {isLocating ? "Locating..." : "Locate"}
+      </button>
+      <button
+        type="button"
+        className={`mt-2 min-h-12 min-w-32 rounded-full px-6 py-3 font-medium shadow-lg ${
+          isRecording ? "bg-red-700 text-white" : "bg-white text-slate-900"
+        }`}
+        aria-pressed={isRecording}
+        disabled={!recordingReady || recordingBusy}
+        onClick={isRecording ? onStopRecording : onStartRecording}
+      >
+        {recordingBusy ? (isRecording ? "Stopping..." : "Starting...") : isRecording ? "Stop recording" : "Record"}
       </button>
       <button
         type="button"

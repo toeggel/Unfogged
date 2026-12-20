@@ -5,6 +5,7 @@ import type { LatLngLiteral } from "leaflet";
 import { Toolbar } from "../ui/Toolbar";
 import { useRoutes } from "../storage/db";
 import { FOG_PANE, FOG_PANE_Z_INDEX, FogLayer } from "../fog/FogLayer";
+import { useRecording } from "../recording/useRecording";
 import { type Route } from "../routes/route";
 import { RouteLines } from "./RouteLines";
 
@@ -98,6 +99,7 @@ export const MapScreen: React.FC = () => {
   const [location, setLocation] = useState<LatLngLiteral | null>(null);
   const [showRouteLines, setShowRouteLines] = useState(() => localStorage.getItem("show-route-lines") === "true");
   const routes = useRoutes();
+  const recording = useRecording();
   const handleLocationFound = useCallback((position: LatLngLiteral): void => {
     setLocation(position);
   }, []);
@@ -106,6 +108,12 @@ export const MapScreen: React.FC = () => {
     localStorage.setItem("show-route-lines", String(next));
     setShowRouteLines(next);
   }, [showRouteLines]);
+  const handleStartRecording = useCallback((): void => {
+    void recording.startRecording();
+  }, [recording.startRecording]);
+  const handleStopRecording = useCallback((): void => {
+    void recording.stopRecording();
+  }, [recording.stopRecording]);
 
   return (
     <main className="relative h-dvh w-screen">
@@ -128,6 +136,12 @@ export const MapScreen: React.FC = () => {
           onLocationFound={handleLocationFound}
           showRouteLines={showRouteLines}
           onToggleRouteLines={handleToggleRouteLines}
+          isRecording={recording.isRecording}
+          recordingReady={recording.isReady}
+          recordingBusy={recording.isBusy}
+          recordingError={recording.error}
+          onStartRecording={handleStartRecording}
+          onStopRecording={handleStopRecording}
         />
       </MapContainer>
     </main>
