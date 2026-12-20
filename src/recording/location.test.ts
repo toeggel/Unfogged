@@ -1,23 +1,26 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getPlatform, isNativePlatform, checkPermissions, requestPermissions, addWatcher } = vi.hoisted(() => ({
-  getPlatform: vi.fn(),
-  isNativePlatform: vi.fn(),
-  checkPermissions: vi.fn(),
-  requestPermissions: vi.fn(),
-  addWatcher: vi.fn(),
-}));
+const { getPlatform, isNativePlatform, checkPermissions, requestPermissions, addWatcher, removeWatcher } = vi.hoisted(
+  () => ({
+    getPlatform: vi.fn(),
+    isNativePlatform: vi.fn(),
+    checkPermissions: vi.fn(),
+    requestPermissions: vi.fn(),
+    addWatcher: vi.fn(),
+    removeWatcher: vi.fn(),
+  }),
+);
 
 vi.mock("@capacitor/core", () => ({
   Capacitor: { getPlatform, isNativePlatform },
-  registerPlugin: () => ({ addWatcher }),
+  registerPlugin: () => ({ addWatcher, removeWatcher }),
 }));
 
 vi.mock("@capacitor/local-notifications", () => ({
   LocalNotifications: { checkPermissions, requestPermissions },
 }));
 
-import { requestLocationNotificationPermission, startLocationTracking } from "./location";
+import { startLocationTracking } from "./location";
 
 describe("location notification permission", () => {
   beforeEach(() => {
@@ -26,11 +29,16 @@ describe("location notification permission", () => {
     isNativePlatform.mockReturnValue(true);
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("requests permission when Android can prompt", async () => {
     checkPermissions.mockResolvedValue({ display: "prompt" });
     requestPermissions.mockResolvedValue({ display: "granted" });
+    addWatcher.mockResolvedValue("watcher");
 
-    await expect(requestLocationNotificationPermission()).resolves.toBe(true);
+    await expect(startLocationTracking(() => {})).resolves.toBeTypeOf("function");
     expect(requestPermissions).toHaveBeenCalledOnce();
   });
 
@@ -59,10 +67,49 @@ describe("location notification permission", () => {
     expect(addWatcher).toHaveBeenCalledOnce();
   });
 
-  it("does not request Android notification permission on the web", async () => {
-    getPlatform.mockReturnValue("web");
+  it("maps native fixes and removes the watcher on stop", async () => {
+    checkPermissions.mockResolvedValue({ display: "granted" });
+    addWatcher.mockResolvedValue("watcher");
+    const onFix = vi.fn();
+    const stop = await startLocationTracking(onFix);
 
-    await expect(requestLocationNotificationPermission()).resolves.toBe(true);
+    addWatcher.mock.calls[0][1]({ latitude: 47, longitude: 8, accuracy: 3, time: 1234, altitude: 450 });
+    expect(onFix).toHaveBeenCalledWith({ lat: 47, lng: 8, accuracy: 3, time: 1234, alt: 450 });
+    await stop();
+    expect(removeWatcher).toHaveBeenCalledWith({ id: "watcher" });
+  });
+
+  it.each([
+    { accuracy: null, time: 1234 },
+    { accuracy: 3, time: null },
+  ])("rejects native fixes with missing accuracy or time", async (fields) => {
+    checkPermissions.mockResolvedValue({ display: "granted" });
+    addWatcher.mockResolvedValue("watcher");
+    const onFix = vi.fn();
+    await startLocationTracking(onFix);
+
+    expect(() => addWatcher.mock.calls[0][1]({ latitude: 47, longitude: 8, altitude: null, ...fields })).toThrow(
+      "Location fix is missing accuracy or time.",
+    );
+    expect(onFix).not.toHaveBeenCalled();
+  });
+
+  it("uses browser geolocation on the web", async () => {
+    getPlatform.mockReturnValue("web");
+    isNativePlatform.mockReturnValue(false);
+    const watchPosition = vi.fn().mockReturnValue(42);
+    const clearWatch = vi.fn();
+    vi.stubGlobal("navigator", { geolocation: { watchPosition, clearWatch } });
+    const onFix = vi.fn();
+    const stop = await startLocationTracking(onFix);
+
+    watchPosition.mock.calls[0][0]({
+      coords: { latitude: 47, longitude: 8, accuracy: 3, altitude: null },
+      timestamp: 1234,
+    });
+    expect(onFix).toHaveBeenCalledWith({ lat: 47, lng: 8, accuracy: 3, time: 1234 });
+    await stop();
+    expect(clearWatch).toHaveBeenCalledWith(42);
     expect(checkPermissions).not.toHaveBeenCalled();
   });
 });

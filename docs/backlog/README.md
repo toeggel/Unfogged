@@ -7,7 +7,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | --- | ------------------------------------------------------------- | ------ | ---------- | ----------- |
 | 01  | [Clean skeleton](01-clean-skeleton.md)                        | done   | –          |             |
 | 02  | [CI and debug APK](02-ci.md)                                  | done   | 01         |             |
-| 03  | [Spike: background location](03-spike-background-location.md) | todo   | 02         | yes         |
+| 03  | [Spike: background location](03-spike-background-location.md) | done   | 02         | yes         |
 | 04  | [Route model and storage](04-route-model-and-storage.md)      | done   | 01         |             |
 | 05  | [Map screen](05-map-screen.md)                                | done   | 01         |             |
 | 06  | [GPX import and route lines](06-gpx-import.md)                | done   | 04, 05     |             |

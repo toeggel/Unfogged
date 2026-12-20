@@ -15,7 +15,7 @@ export type StopLocationTracking = () => Promise<void>;
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
 
-export const requestLocationNotificationPermission = async (): Promise<boolean> => {
+const requestLocationNotificationPermission = async (): Promise<boolean> => {
   if (Capacitor.getPlatform() !== "android") {
     return true;
   }
@@ -30,13 +30,24 @@ export const requestLocationNotificationPermission = async (): Promise<boolean> 
   return (await LocalNotifications.requestPermissions()).display === "granted";
 };
 
-const toLocationFix = (location: Location): LocationFix => ({
-  lat: location.latitude,
-  lng: location.longitude,
-  accuracy: typeof location.accuracy === "number" && Number.isFinite(location.accuracy) ? location.accuracy : 0,
-  time: location.time ?? Date.now(),
-  ...(location.altitude === null ? {} : { alt: location.altitude }),
-});
+const toLocationFix = (location: Location): LocationFix => {
+  if (
+    typeof location.accuracy !== "number" ||
+    !Number.isFinite(location.accuracy) ||
+    location.accuracy < 0 ||
+    typeof location.time !== "number" ||
+    !Number.isFinite(location.time)
+  ) {
+    throw new Error("Location fix is missing accuracy or time.");
+  }
+  return {
+    lat: location.latitude,
+    lng: location.longitude,
+    accuracy: location.accuracy,
+    time: location.time,
+    ...(location.altitude === null ? {} : { alt: location.altitude }),
+  };
+};
 
 export const startLocationTracking = async (onFix: (fix: LocationFix) => void): Promise<StopLocationTracking> => {
   if (Capacitor.isNativePlatform()) {
