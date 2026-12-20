@@ -1,9 +1,11 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngLiteral } from "leaflet";
 
 import { Toolbar } from "../ui/Toolbar";
 import { useRoutes } from "../storage/db";
+import { FOG_PANE, FOG_PANE_Z_INDEX, FogLayer } from "../fog/FogLayer";
+import { type Route } from "../routes/route";
 import { RouteLines } from "./RouteLines";
 
 interface SavedMapView {
@@ -63,13 +65,47 @@ const SaveMapView: React.FC = () => {
   return null;
 };
 
+interface FogOverlayProps {
+  routes: Route[];
+}
+
+const FogOverlay: React.FC<FogOverlayProps> = ({ routes }) => {
+  const map = useMap();
+  const fogLayerRef = useRef<FogLayer | null>(null);
+  if (fogLayerRef.current === null) {
+    fogLayerRef.current = new FogLayer(routes);
+  }
+  const fogLayer = fogLayerRef.current;
+
+  useEffect(() => {
+    const pane = map.getPane(FOG_PANE) ?? map.createPane(FOG_PANE);
+    pane.style.zIndex = String(FOG_PANE_Z_INDEX);
+    fogLayer.addTo(map);
+    return () => {
+      fogLayer.remove();
+    };
+  }, [fogLayer, map]);
+
+  useEffect(() => {
+    fogLayer.setRoutes(routes);
+  }, [fogLayer, routes]);
+
+  return null;
+};
+
 export const MapScreen: React.FC = () => {
   const [initialView] = useState(getSavedMapView);
   const [location, setLocation] = useState<LatLngLiteral | null>(null);
+  const [showRouteLines, setShowRouteLines] = useState(() => localStorage.getItem("show-route-lines") === "true");
   const routes = useRoutes();
   const handleLocationFound = useCallback((position: LatLngLiteral): void => {
     setLocation(position);
   }, []);
+  const handleToggleRouteLines = useCallback((): void => {
+    const next = !showRouteLines;
+    localStorage.setItem("show-route-lines", String(next));
+    setShowRouteLines(next);
+  }, [showRouteLines]);
 
   return (
     <main className="relative h-dvh w-screen">
@@ -79,7 +115,8 @@ export const MapScreen: React.FC = () => {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <SaveMapView />
-        <RouteLines routes={routes} />
+        <FogOverlay routes={routes} />
+        {showRouteLines && <RouteLines routes={routes} />}
         {location && (
           <CircleMarker
             center={location}
@@ -87,7 +124,11 @@ export const MapScreen: React.FC = () => {
             pathOptions={{ color: "#ffffff", fillColor: "#2563eb", fillOpacity: 1, weight: 3 }}
           />
         )}
-        <Toolbar onLocationFound={handleLocationFound} />
+        <Toolbar
+          onLocationFound={handleLocationFound}
+          showRouteLines={showRouteLines}
+          onToggleRouteLines={handleToggleRouteLines}
+        />
       </MapContainer>
     </main>
   );
