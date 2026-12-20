@@ -1,12 +1,19 @@
 import React, { useCallback, useRef, useState } from "react";
 
-import { startLocationTracking, type LocationFix, type StopLocationTracking } from "./recording/location";
+import {
+  requestLocationNotificationPermission,
+  startLocationTracking,
+  type LocationFix,
+  type StopLocationTracking,
+} from "./recording/location";
 import { addFixToSummary, emptySpikeSummary, readSpikeSummary, saveSpikeSummary } from "./recording/spike-summary";
 
 export const App: React.FC = () => {
   const [summary, setSummary] = useState(readSpikeSummary);
   const summaryRef = useRef(summary);
   const [recording, setRecording] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState("");
   const stopRef = useRef<StopLocationTracking | null>(null);
 
   const handleFix = useCallback((fix: LocationFix) => {
@@ -17,12 +24,24 @@ export const App: React.FC = () => {
   }, []);
 
   const handleStart = useCallback(async () => {
-    const empty = emptySpikeSummary();
-    saveSpikeSummary(empty);
-    summaryRef.current = empty;
-    setSummary(empty);
-    stopRef.current = await startLocationTracking(handleFix);
-    setRecording(true);
+    setStarting(true);
+    setError("");
+    try {
+      if (!(await requestLocationNotificationPermission())) {
+        setError("Enable notifications for this app in Android settings before recording.");
+        return;
+      }
+      const empty = emptySpikeSummary();
+      saveSpikeSummary(empty);
+      summaryRef.current = empty;
+      setSummary(empty);
+      stopRef.current = await startLocationTracking(handleFix);
+      setRecording(true);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not start recording.");
+    } finally {
+      setStarting(false);
+    }
   }, [handleFix]);
 
   const handleStop = useCallback(async () => {
@@ -37,10 +56,12 @@ export const App: React.FC = () => {
       <button
         className="rounded px-4 py-3 bg-blue-600 text-white"
         type="button"
+        disabled={starting}
         onClick={recording ? handleStop : handleStart}
       >
-        {recording ? "Stop" : "Start"}
+        {starting ? "Starting..." : recording ? "Stop" : "Start"}
       </button>
+      {error && <p role="alert">{error}</p>}
       <p>Summary is saved on this device. Starting a new recording clears it.</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
         <dt>Fix count</dt>

@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
 
 import type { BackgroundGeolocationPlugin, Location, CallbackError } from "@capacitor-community/background-geolocation";
 
@@ -14,6 +15,21 @@ export type StopLocationTracking = () => Promise<void>;
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
 
+export const requestLocationNotificationPermission = async (): Promise<boolean> => {
+  if (Capacitor.getPlatform() !== "android") {
+    return true;
+  }
+
+  const permission = await LocalNotifications.checkPermissions();
+  if (permission.display === "granted") {
+    return true;
+  }
+  if (permission.display === "denied") {
+    return false;
+  }
+  return (await LocalNotifications.requestPermissions()).display === "granted";
+};
+
 const toLocationFix = (location: Location): LocationFix => ({
   lat: location.latitude,
   lng: location.longitude,
@@ -24,6 +40,10 @@ const toLocationFix = (location: Location): LocationFix => ({
 
 export const startLocationTracking = async (onFix: (fix: LocationFix) => void): Promise<StopLocationTracking> => {
   if (Capacitor.isNativePlatform()) {
+    if (!(await requestLocationNotificationPermission())) {
+      throw new Error("Enable notifications for this app in Android settings before recording.");
+    }
+
     const watcherId = await BackgroundGeolocation.addWatcher(
       {
         backgroundMessage: "Unfogged is recording location.",

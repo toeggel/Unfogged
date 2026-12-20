@@ -19,6 +19,7 @@ Prove that GPS recording keeps working on Android with the screen off for at lea
 
 ## Notes
 
+- Android walk test: 34 min 36 s, 4,021 fixes, largest gap 2.02 s with the screen off. The notification appeared after enabling notifications in Android settings; the runtime permission prompt still needs a device test.
 - If the plugin fails, try one alternative. If that fails too, set status `blocked` with the findings; the fallback is Expo ([ADR 0001](../adr/0001-rewrite-on-existing-platform.md)).
 - Battery optimisation may still kill the app on some phones; document it in the ADR, don't solve it.
 - PR description must include the device test steps.
