@@ -212,14 +212,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </span>
         </button>
       </div>
-      <input
-        ref={fileInput}
-        className="hidden"
-        type="file"
-        accept=".gpx,application/gpx+xml"
-        multiple
-        onChange={handleImport}
-      />
+      <input ref={fileInput} className="hidden" type="file" multiple onChange={handleImport} />
     </>
   );
 };
