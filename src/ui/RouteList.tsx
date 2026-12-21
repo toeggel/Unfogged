@@ -7,9 +7,10 @@ import { deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
 
 interface RouteListProps {
   onClose: () => void;
+  onSelect: (route: Route) => void;
 }
 
-export const RouteList: React.FC<RouteListProps> = ({ onClose }) => {
+export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect }) => {
   const map = useMap();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const routes = useRoutes();
@@ -28,8 +29,8 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose }) => {
 
   const handleSelect = (route: Route): void => {
     const bounds = latLngBounds(route.segments.flat());
-    map.fitBounds(bounds, { paddingTopLeft: [32, 32], paddingBottomRight: [32, 224], maxZoom: 16 });
-    onClose();
+    map.fitBounds(bounds, { paddingTopLeft: [32, 128], paddingBottomRight: [32, 224], maxZoom: 16 });
+    onSelect(route);
   };
 
   const handleDelete = async (route: Route | null): Promise<void> => {
