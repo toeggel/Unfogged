@@ -92,7 +92,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        onMessage({ text: "Backup downloaded.", isError: false });
+        onMessage({ text: "Backup download requested.", isError: false });
       }
     } catch (backupError) {
       onMessage({
