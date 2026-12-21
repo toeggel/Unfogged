@@ -1,5 +1,5 @@
 export const FADE_DAYS = 730;
-export const MAX_VISITED_OPACITY = 0.6;
+export const MAX_VISITED_OPACITY = 0.85;
 
 const FADE_DURATION_MS = FADE_DAYS * 24 * 60 * 60 * 1000;
 

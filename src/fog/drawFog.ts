@@ -2,10 +2,10 @@ import { ageOpacity } from "./age";
 import { type Route, visitTime } from "../routes/route";
 
 export const FOG_COLOR = "15, 23, 42";
-export const UNVISITED_OPACITY = 0.85;
+export const UNVISITED_OPACITY = 0.95;
 export const UNDATED_COLOR = "22, 101, 52";
 export const UNDATED_OPACITY = 0.35;
-export const REVEAL_RADIUS_M = 40;
+export const REVEAL_RADIUS_M = 30;
 export const MIN_CORRIDOR_WIDTH_PX = 4;
 
 interface PixelPoint {
