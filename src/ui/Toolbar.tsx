@@ -238,7 +238,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </button>
       </div>
       {isRouteListOpen && (
-        <RouteList onClose={handleCloseRouteList} onSelect={onSelectRoute} selectedRouteId={selectedRoute?.id} />
+        <RouteList
+          onClose={handleCloseRouteList}
+          onMessage={setMessage}
+          onSelect={onSelectRoute}
+          selectedRouteId={selectedRoute?.id}
+        />
       )}
       <input ref={fileInput} className="hidden" type="file" multiple onChange={handleImport} />
     </>
