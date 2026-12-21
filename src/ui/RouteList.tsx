@@ -72,7 +72,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect, selecte
           onClose();
         }
       }}
-      className="absolute inset-x-0 top-auto bottom-0 z-[1001] m-0 flex h-1/2 max-h-none w-full max-w-none flex-col rounded-t-xl bg-white p-0 text-base text-slate-900 shadow-xl"
+      className="absolute inset-x-0 top-auto bottom-0 z-[1001] mx-auto my-0 flex h-1/2 max-h-none w-full max-w-lg flex-col rounded-t-xl bg-white p-0 text-base text-slate-900 shadow-xl"
     >
       <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-2">
         <h1 id="route-list-title" className="text-lg font-semibold">
@@ -107,26 +107,40 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect, selecte
                 >
                   <span className="block font-medium wrap-anywhere">{route.name}</span>
                   <span className="block text-sm text-slate-600">
-                    {time === undefined ? "date unknown" : new Date(time).toLocaleString()} - {route.source}
+                    {time === undefined
+                      ? "date unknown"
+                      : new Date(time).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}{" "}
+                    - {route.source}
                   </span>
                 </button>
                 <button
                   type="button"
-                  className="min-h-11 shrink-0 px-4 text-red-700 hover:bg-red-50"
+                  className="flex min-h-11 shrink-0 items-center px-4 text-red-700 hover:bg-red-50"
                   aria-label={`Delete ${route.name}`}
                   onClick={() => handleDelete(route)}
                 >
-                  Delete
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="size-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                  </svg>
                 </button>
               </li>
             );
           })}
         </ul>
       )}
-      <footer className="mt-auto shrink-0 border-t border-slate-200 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <footer className="mt-auto shrink-0 border-t border-slate-200 px-1 pb-[env(safe-area-inset-bottom)]">
         <button
           type="button"
-          className="min-h-11 w-full rounded-lg border border-red-700 px-4 text-red-700 disabled:opacity-50"
+          className="min-h-11 px-3 text-sm text-red-700 disabled:opacity-50"
           disabled={routes.length === 0}
           onClick={() => handleDelete(null)}
         >
