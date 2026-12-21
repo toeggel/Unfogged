@@ -8,9 +8,10 @@ import { deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
 interface RouteListProps {
   onClose: () => void;
   onSelect: (route: Route) => void;
+  selectedRouteId: string | undefined;
 }
 
-export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect }) => {
+export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect, selectedRouteId }) => {
   const map = useMap();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const routes = useRoutes();
@@ -24,12 +25,23 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect }) => {
     const dialog = dialogRef.current!;
     DomEvent.disableClickPropagation(dialog);
     DomEvent.disableScrollPropagation(dialog);
-    dialog.showModal();
-  }, []);
+    dialog.show();
+    const attributionPosition = map.attributionControl.getPosition();
+    map.attributionControl.setPosition("topright");
+    return () => {
+      map.attributionControl.setPosition(attributionPosition);
+    };
+  }, [map]);
 
   const handleSelect = (route: Route): void => {
     const bounds = latLngBounds(route.segments.flat());
-    map.fitBounds(bounds, { paddingTopLeft: [32, 128], paddingBottomRight: [32, 224], maxZoom: 16 });
+    const mapBottom = map.getContainer().getBoundingClientRect().bottom;
+    const panelTop = dialogRef.current!.getBoundingClientRect().top;
+    map.fitBounds(bounds, {
+      paddingTopLeft: [24, 80],
+      paddingBottomRight: [24, mapBottom - panelTop + 24],
+      maxZoom: 16,
+    });
     onSelect(route);
   };
 
@@ -55,7 +67,12 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect }) => {
       ref={dialogRef}
       aria-labelledby="route-list-title"
       onClose={onClose}
-      className="fixed inset-0 m-auto flex max-h-[80dvh] w-[calc(100%-2rem)] max-w-lg flex-col rounded-xl bg-white p-0 text-base text-slate-900 shadow-xl backdrop:bg-black/40"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          onClose();
+        }
+      }}
+      className="absolute inset-x-0 top-auto bottom-0 z-[1001] m-0 flex h-1/2 max-h-none w-full max-w-none flex-col rounded-t-xl bg-white p-0 text-base text-slate-900 shadow-xl"
     >
       <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-2">
         <h1 id="route-list-title" className="text-lg font-semibold">
@@ -77,11 +94,15 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect }) => {
           {sortedRoutes.map((route) => {
             const time = visitTime(route);
             return (
-              <li key={route.id} className="flex items-center border-b border-slate-200">
+              <li
+                key={route.id}
+                className={`flex items-center border-b border-slate-200 ${route.id === selectedRouteId ? "bg-orange-100" : ""}`}
+              >
                 <button
                   type="button"
-                  className="min-h-16 min-w-0 flex-1 px-4 py-3 text-left hover:bg-slate-100 disabled:opacity-50"
+                  className={`min-h-16 min-w-0 flex-1 px-4 py-3 text-left disabled:opacity-50 ${route.id === selectedRouteId ? "hover:bg-orange-100" : "hover:bg-slate-100"}`}
                   disabled={route.segments.every((segment) => segment.length === 0)}
+                  aria-pressed={route.id === selectedRouteId}
                   onClick={() => handleSelect(route)}
                 >
                   <span className="block font-medium wrap-anywhere">{route.name}</span>
@@ -102,7 +123,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onSelect }) => {
           })}
         </ul>
       )}
-      <footer className="shrink-0 border-t border-slate-200 p-3">
+      <footer className="mt-auto shrink-0 border-t border-slate-200 p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
         <button
           type="button"
           className="min-h-11 w-full rounded-lg border border-red-700 px-4 text-red-700 disabled:opacity-50"

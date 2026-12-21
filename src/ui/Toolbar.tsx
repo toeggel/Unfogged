@@ -9,7 +9,6 @@ import { importGpxFiles } from "../routes/import-gpx";
 import { type Route } from "../routes/route";
 import { RecordingStatus } from "./RecordingStatus";
 import { RouteList } from "./RouteList";
-import { SelectedRouteBar } from "./SelectedRouteBar";
 
 interface Message {
   text: string;
@@ -64,14 +63,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   const [isLocating, setIsLocating] = useState(false);
   const [isRouteListOpen, setIsRouteListOpen] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
-  const handleCloseRouteList = useCallback((): void => setIsRouteListOpen(false), []);
-  const handleSelectRoute = useCallback(
-    (route: Route): void => {
-      onSelectRoute(route);
-      setIsRouteListOpen(false);
-    },
-    [onSelectRoute],
-  );
+  const handleCloseRouteList = useCallback((): void => {
+    setIsRouteListOpen(false);
+    onCloseSelectedRoute();
+  }, [onCloseSelectedRoute]);
 
   useEffect(() => {
     if (!message || message.isError) {
@@ -146,7 +141,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   return (
     <>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        {selectedRoute && <SelectedRouteBar route={selectedRoute} onClose={onCloseSelectedRoute} />}
         {recording.isRecording && recordingRoute && <RecordingStatus route={recordingRoute} />}
         {shownMessage && (
           <div
@@ -168,7 +162,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </div>
         )}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] ${isRouteListOpen ? "hidden" : "grid"}`}
+      >
         <div className="pointer-events-auto flex flex-col gap-3 justify-self-start">
           <button
             type="button"
@@ -241,7 +237,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </span>
         </button>
       </div>
-      {isRouteListOpen && <RouteList onClose={handleCloseRouteList} onSelect={handleSelectRoute} />}
+      {isRouteListOpen && (
+        <RouteList onClose={handleCloseRouteList} onSelect={onSelectRoute} selectedRouteId={selectedRoute?.id} />
+      )}
       <input ref={fileInput} className="hidden" type="file" multiple onChange={handleImport} />
     </>
   );

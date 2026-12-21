@@ -6,9 +6,9 @@ See and manage all routes.
 
 ## Scope
 
-- **Routes** toolbar button opens a simple sheet/panel listing the routes, newest first (undated last).
+- **Routes** toolbar button opens a fixed bottom-half panel listing the routes, newest first (undated last), with the map visible above.
 - Each row shows the name, the date (or "date unknown"), and recorded/imported.
-- Tap a row to close the list, fit the map to that route's bounds and highlight it. Show its name, date, Delete and Close actions until dismissed or deleted.
+- Tap a row to highlight it and fit its route in the visible map. Keep the list open for comparing routes. Closing the list clears the highlight.
 - Each row has a delete button. A "Delete all" button sits at the bottom. Both use `confirm()`.
 
 ## Out of scope
