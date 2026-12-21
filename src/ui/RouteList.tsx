@@ -28,7 +28,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose }) => {
 
   const handleSelect = (route: Route): void => {
     const bounds = latLngBounds(route.segments.flat());
-    map.fitBounds(bounds, { paddingTopLeft: [32, 32], paddingBottomRight: [32, 264], maxZoom: 16 });
+    map.fitBounds(bounds, { paddingTopLeft: [32, 32], paddingBottomRight: [32, 224], maxZoom: 16 });
     onClose();
   };
 

@@ -4,35 +4,72 @@ import { latLngBounds } from "leaflet";
 import type { LatLngExpression, LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
 
+import { type RecordingState } from "../recording/useRecording";
 import { importGpxFiles } from "../routes/import-gpx";
+import { type Route } from "../routes/route";
+import { RecordingStatus } from "./RecordingStatus";
 import { RouteList } from "./RouteList";
+
+interface Message {
+  text: string;
+  isError: boolean;
+}
+
+interface IconProps {
+  children: React.ReactNode;
+}
+
+const Icon: React.FC<IconProps> = ({ children }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className="size-6"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+const ROUND_BUTTON =
+  "flex size-12 items-center justify-center rounded-full shadow-lg enabled:hover:brightness-95 disabled:opacity-60";
 
 interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
   showRouteLines: boolean;
   onToggleRouteLines: () => void;
+  recording: RecordingState;
+  recordingRoute: Route | undefined;
 }
 
-export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLines, onToggleRouteLines }) => {
+export const Toolbar: React.FC<ToolbarProps> = ({
+  onLocationFound,
+  showRouteLines,
+  onToggleRouteLines,
+  recording,
+  recordingRoute,
+}) => {
   const map = useMap();
   const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [isRouteListOpen, setIsRouteListOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [importResult, setImportResult] = useState<{ message: string; hasErrors: boolean } | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const handleCloseRouteList = useCallback((): void => setIsRouteListOpen(false), []);
 
   useEffect(() => {
-    if (!importResult || importResult.hasErrors) {
+    if (!message || message.isError) {
       return;
     }
 
-    const timer = setTimeout(() => setImportResult(null), 6000);
+    const timer = setTimeout(() => setMessage(null), 6000);
     return () => clearTimeout(timer);
-  }, [importResult]);
+  }, [message]);
 
   const handleLocate = async (): Promise<void> => {
-    setError(null);
+    setMessage(null);
     setIsLocating(true);
 
     try {
@@ -41,11 +78,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
       onLocationFound(coordinates);
       map.flyTo(coordinates, 16);
     } catch (locationError) {
-      setError(
-        locationError instanceof Error
-          ? `Could not get your location: ${locationError.message}`
-          : "Could not get your location.",
-      );
+      setMessage({
+        text:
+          locationError instanceof Error
+            ? `Could not get your location: ${locationError.message}`
+            : "Could not get your location.",
+        isError: true,
+      });
     } finally {
       setIsLocating(false);
     }
@@ -58,8 +97,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
     }
 
     const input = event.currentTarget;
-    setError(null);
-    setImportResult(null);
+    setMessage(null);
     try {
       const result = await importGpxFiles(files);
       if (result.routes.length > 0) {
@@ -68,83 +106,128 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
         );
         map.fitBounds(latLngBounds(positions), {
           paddingTopLeft: [32, 32],
-          paddingBottomRight: [32, 264],
+          paddingBottomRight: [32, 224],
           maxZoom: 16,
         });
       }
 
-      setImportResult({
-        message: `Imported ${result.addedCount} routes, ${result.duplicateCount} duplicates, ${result.failedFiles} files failed`,
-        hasErrors: result.failedFiles > 0,
+      setMessage({
+        text: `Imported ${result.addedCount} routes, ${result.duplicateCount} duplicates, ${result.failedFiles} files failed`,
+        isError: result.failedFiles > 0,
       });
     } catch (importError) {
-      setError(
-        importError instanceof Error ? `Could not import routes: ${importError.message}` : "Could not import routes.",
-      );
+      setMessage({
+        text:
+          importError instanceof Error ? `Could not import routes: ${importError.message}` : "Could not import routes.",
+        isError: true,
+      });
     } finally {
       input.value = "";
     }
   };
 
+  const shownMessage = message ?? (recording.error ? { text: recording.error, isError: true } : null);
+  const dismissMessage = (): void => (message ? setMessage(null) : recording.dismissError());
+
   return (
-    <div className="absolute inset-x-0 bottom-0 z-[1000] flex flex-col items-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-      {importResult && (
-        <div className="mb-2 flex max-w-xs items-center gap-3 rounded bg-slate-900 px-4 py-2 text-sm text-white shadow">
-          <p role="status">{importResult.message}</p>
+    <>
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+        {recording.isRecording && recordingRoute && <RecordingStatus route={recordingRoute} />}
+        {shownMessage && (
+          <div
+            className={`pointer-events-auto flex max-w-sm items-center gap-1 rounded-xl py-1 pr-1 pl-4 text-sm shadow-lg ${
+              shownMessage.isError ? "bg-white text-red-700" : "bg-slate-900 text-white"
+            }`}
+            role={shownMessage.isError ? "alert" : "status"}
+          >
+            <p>{shownMessage.text}</p>
+            <button
+              type="button"
+              className="min-h-11 min-w-11 shrink-0 text-lg hover:opacity-70"
+              aria-label="Dismiss message"
+              title="Dismiss"
+              onClick={dismissMessage}
+            >
+              ×
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+        <div className="pointer-events-auto flex flex-col gap-3 justify-self-start">
           <button
             type="button"
-            className="min-h-11 min-w-11 font-medium"
-            aria-label="Dismiss import result"
-            onClick={() => setImportResult(null)}
+            className={`${ROUND_BUTTON} ${showRouteLines ? "bg-blue-600 text-white" : "bg-white text-slate-800"}`}
+            aria-label="Show route lines"
+            aria-pressed={showRouteLines}
+            title="Show route lines"
+            onClick={onToggleRouteLines}
           >
-            Close
+            <Icon>
+              <circle cx="6" cy="19" r="2" />
+              <circle cx="18" cy="5" r="2" />
+              <path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className={`${ROUND_BUTTON} bg-white text-slate-800`}
+            aria-label="Routes"
+            title="Routes"
+            onClick={() => setIsRouteListOpen(true)}
+          >
+            <Icon>
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className={`${ROUND_BUTTON} bg-white text-slate-800`}
+            aria-label="Import GPX"
+            title="Import GPX"
+            onClick={() => fileInput.current?.click()}
+          >
+            <Icon>
+              <path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+            </Icon>
           </button>
         </div>
-      )}
-      {error && (
-        <p className="mb-2 max-w-xs rounded bg-white px-3 py-2 text-sm text-red-700 shadow" role="alert">
-          {error}
-        </p>
-      )}
-      <button
-        type="button"
-        className="min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
-        onClick={handleLocate}
-        disabled={isLocating}
-      >
-        {isLocating ? "Locating..." : "Locate"}
-      </button>
-      <button
-        type="button"
-        className="mt-2 min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
-        aria-pressed={showRouteLines}
-        onClick={onToggleRouteLines}
-      >
-        Lines: {showRouteLines ? "On" : "Off"}
-      </button>
-      <button
-        type="button"
-        className="mt-2 min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
-        onClick={() => setIsRouteListOpen(true)}
-      >
-        Routes
-      </button>
+        <button
+          type="button"
+          className={`pointer-events-auto flex size-14 items-center justify-center justify-self-center rounded-full bg-white shadow-lg enabled:hover:brightness-95 disabled:opacity-60 ${
+            recording.isRecording ? "ring-3 ring-rose-400/60" : ""
+          }`}
+          aria-label={recording.isRecording ? "Stop recording" : "Start recording"}
+          aria-pressed={recording.isRecording}
+          title={recording.isRecording ? "Stop recording" : "Start recording"}
+          disabled={!recording.isReady || recording.isBusy}
+          onClick={() => void (recording.isRecording ? recording.stopRecording() : recording.startRecording())}
+        >
+          {recording.isRecording ? (
+            <span className="size-4.5 rounded-sm bg-rose-500" />
+          ) : (
+            <span className="size-5 rounded-full bg-rose-500" />
+          )}
+        </button>
+        <button
+          type="button"
+          className={`${ROUND_BUTTON} pointer-events-auto justify-self-end bg-white text-slate-800`}
+          aria-label="Locate me"
+          title="Locate me"
+          disabled={isLocating}
+          onClick={handleLocate}
+        >
+          <span className={isLocating ? "animate-pulse" : undefined}>
+            <Icon>
+              <circle cx="12" cy="12" r="7" />
+              <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            </Icon>
+          </span>
+        </button>
+      </div>
       {isRouteListOpen && <RouteList onClose={handleCloseRouteList} />}
-      <button
-        type="button"
-        className="mt-2 min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
-        onClick={() => fileInput.current?.click()}
-      >
-        Import
-      </button>
-      <input
-        ref={fileInput}
-        className="hidden"
-        type="file"
-        accept=".gpx,application/gpx+xml"
-        multiple
-        onChange={handleImport}
-      />
-    </div>
+      <input ref={fileInput} className="hidden" type="file" multiple onChange={handleImport} />
+    </>
   );
 };
