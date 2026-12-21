@@ -5,6 +5,7 @@ import type { LatLngLiteral } from "leaflet";
 import { Toolbar } from "../ui/Toolbar";
 import { useRoutes } from "../storage/db";
 import { FOG_PANE, FOG_PANE_Z_INDEX, FogLayer } from "../fog/FogLayer";
+import { useRecording } from "../recording/useRecording";
 import { type Route } from "../routes/route";
 import { RouteLines } from "./RouteLines";
 
@@ -98,6 +99,7 @@ export const MapScreen: React.FC = () => {
   const [location, setLocation] = useState<LatLngLiteral | null>(null);
   const [showRouteLines, setShowRouteLines] = useState(() => localStorage.getItem("show-route-lines") === "true");
   const routes = useRoutes();
+  const recording = useRecording();
   const handleLocationFound = useCallback((position: LatLngLiteral): void => {
     setLocation(position);
   }, []);
@@ -106,10 +108,17 @@ export const MapScreen: React.FC = () => {
     localStorage.setItem("show-route-lines", String(next));
     setShowRouteLines(next);
   }, [showRouteLines]);
+  const recordingRoute = routes.find((route) => route.recording === true);
 
   return (
     <main className="relative h-dvh w-screen">
-      <MapContainer center={initialView.center} zoom={initialView.zoom} zoomAnimation={false} className="h-full w-full">
+      <MapContainer
+        center={initialView.center}
+        zoom={initialView.zoom}
+        zoomAnimation={false}
+        zoomControl={false}
+        className="h-full w-full"
+      >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -128,6 +137,8 @@ export const MapScreen: React.FC = () => {
           onLocationFound={handleLocationFound}
           showRouteLines={showRouteLines}
           onToggleRouteLines={handleToggleRouteLines}
+          recording={recording}
+          recordingRoute={recordingRoute}
         />
       </MapContainer>
     </main>
