@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import { latLngBounds } from "leaflet";
 import type { LatLngExpression, LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
 
 import { importGpxFiles } from "../routes/import-gpx";
+import { RouteList } from "./RouteList";
 
 interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
@@ -16,8 +17,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
   const map = useMap();
   const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [isRouteListOpen, setIsRouteListOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importResult, setImportResult] = useState<{ message: string; hasErrors: boolean } | null>(null);
+  const handleCloseRouteList = useCallback((): void => setIsRouteListOpen(false), []);
 
   useEffect(() => {
     if (!importResult || importResult.hasErrors) {
@@ -65,7 +68,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
         );
         map.fitBounds(latLngBounds(positions), {
           paddingTopLeft: [32, 32],
-          paddingBottomRight: [32, 160],
+          paddingBottomRight: [32, 264],
           maxZoom: 16,
         });
       }
@@ -119,6 +122,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({ onLocationFound, showRouteLine
       >
         Lines: {showRouteLines ? "On" : "Off"}
       </button>
+      <button
+        type="button"
+        className="mt-2 min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
+        onClick={() => setIsRouteListOpen(true)}
+      >
+        Routes
+      </button>
+      {isRouteListOpen && <RouteList onClose={handleCloseRouteList} />}
       <button
         type="button"
         className="mt-2 min-h-12 min-w-32 rounded-full bg-white px-6 py-3 font-medium text-slate-900 shadow-lg"
