@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngLiteral } from "leaflet";
 
@@ -66,6 +66,39 @@ const SaveMapView: React.FC = () => {
   return null;
 };
 
+interface RecordingPositionProps {
+  position: LatLngLiteral | null;
+  shouldFollow: boolean;
+  onPan: () => void;
+}
+
+const RecordingPosition: React.FC<RecordingPositionProps> = ({ position, shouldFollow, onPan }) => {
+  const map = useMap();
+  const previousPositionRef = useRef<LatLngLiteral | null>(null);
+
+  useMapEvents({ dragstart: onPan });
+
+  useEffect(() => {
+    const positionChanged = position !== previousPositionRef.current;
+    previousPositionRef.current = position;
+    if (position !== null && shouldFollow && positionChanged) {
+      map.panTo(position, { animate: false });
+    }
+  }, [map, position, shouldFollow]);
+
+  if (position === null) {
+    return null;
+  }
+
+  return (
+    <CircleMarker
+      center={position}
+      radius={8}
+      pathOptions={{ color: "#ffffff", fillColor: "#2563eb", fillOpacity: 1, weight: 3 }}
+    />
+  );
+};
+
 interface FogOverlayProps {
   routes: Route[];
 }
@@ -94,9 +127,26 @@ const FogOverlay: React.FC<FogOverlayProps> = ({ routes }) => {
   return null;
 };
 
+const getLastPosition = (route: Route | undefined): LatLngLiteral | null => {
+  if (route === undefined) {
+    return null;
+  }
+
+  for (let segmentIndex = route.segments.length - 1; segmentIndex >= 0; segmentIndex -= 1) {
+    const segment = route.segments[segmentIndex];
+    const point = segment[segment.length - 1];
+    if (point !== undefined) {
+      return { lat: point.lat, lng: point.lng };
+    }
+  }
+
+  return null;
+};
+
 export const MapScreen: React.FC = () => {
   const [initialView] = useState(getSavedMapView);
   const [location, setLocation] = useState<LatLngLiteral | null>(null);
+  const [isFollowing, setIsFollowing] = useState(true);
   const [showRouteLines, setShowRouteLines] = useState(() => localStorage.getItem("show-route-lines") === "true");
   const [selectedRouteId, setSelectedRouteId] = useState<string>();
   const routes = useRoutes();
@@ -104,13 +154,17 @@ export const MapScreen: React.FC = () => {
   const selectedRoute = routes.find((route) => route.id === selectedRouteId);
   const handleLocationFound = useCallback((position: LatLngLiteral): void => {
     setLocation(position);
+    setIsFollowing(true);
   }, []);
+  const handleMapPan = useCallback((): void => setIsFollowing(false), []);
   const handleToggleRouteLines = useCallback((): void => {
     const next = !showRouteLines;
     localStorage.setItem("show-route-lines", String(next));
     setShowRouteLines(next);
   }, [showRouteLines]);
   const recordingRoute = routes.find((route) => route.recording === true);
+  const recordingPosition = useMemo(() => getLastPosition(recordingRoute), [recordingRoute]);
+  const position = recording.isRecording ? recordingPosition : location;
 
   return (
     <main className="relative h-dvh w-screen">
@@ -130,13 +184,11 @@ export const MapScreen: React.FC = () => {
         {(showRouteLines || selectedRoute) && (
           <RouteLines routes={showRouteLines ? routes : []} highlightedRoute={selectedRoute} />
         )}
-        {location && (
-          <CircleMarker
-            center={location}
-            radius={8}
-            pathOptions={{ color: "#ffffff", fillColor: "#2563eb", fillOpacity: 1, weight: 3 }}
-          />
-        )}
+        <RecordingPosition
+          position={position}
+          shouldFollow={recording.isRecording && isFollowing}
+          onPan={handleMapPan}
+        />
         <Toolbar
           onLocationFound={handleLocationFound}
           showRouteLines={showRouteLines}
