@@ -82,7 +82,6 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
           encoding: Encoding.UTF8,
         });
         await Share.share({ title: "Unfogged backup", url: uri, dialogTitle: "Share backup" });
-        onMessage({ text: "Backup ready to share.", isError: false });
       } else {
         const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
         const link = document.createElement("a");
@@ -92,7 +91,6 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        onMessage({ text: "Backup download requested.", isError: false });
       }
     } catch (backupError) {
       onMessage({
