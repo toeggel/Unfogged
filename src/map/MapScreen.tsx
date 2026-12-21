@@ -98,8 +98,10 @@ export const MapScreen: React.FC = () => {
   const [initialView] = useState(getSavedMapView);
   const [location, setLocation] = useState<LatLngLiteral | null>(null);
   const [showRouteLines, setShowRouteLines] = useState(() => localStorage.getItem("show-route-lines") === "true");
+  const [selectedRouteId, setSelectedRouteId] = useState<string>();
   const routes = useRoutes();
   const recording = useRecording();
+  const selectedRoute = routes.find((route) => route.id === selectedRouteId);
   const handleLocationFound = useCallback((position: LatLngLiteral): void => {
     setLocation(position);
   }, []);
@@ -125,7 +127,9 @@ export const MapScreen: React.FC = () => {
         />
         <SaveMapView />
         <FogOverlay routes={routes} />
-        {showRouteLines && <RouteLines routes={routes} />}
+        {(showRouteLines || selectedRoute) && (
+          <RouteLines routes={showRouteLines ? routes : []} highlightedRoute={selectedRoute} />
+        )}
         {location && (
           <CircleMarker
             center={location}
@@ -139,6 +143,9 @@ export const MapScreen: React.FC = () => {
           onToggleRouteLines={handleToggleRouteLines}
           recording={recording}
           recordingRoute={recordingRoute}
+          selectedRoute={selectedRoute}
+          onSelectRoute={(route) => setSelectedRouteId(route.id)}
+          onCloseSelectedRoute={() => setSelectedRouteId(undefined)}
         />
       </MapContainer>
     </main>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import { latLngBounds } from "leaflet";
 import type { LatLngExpression, LatLngLiteral } from "leaflet";
@@ -8,6 +8,7 @@ import { type RecordingState } from "../recording/useRecording";
 import { importGpxFiles } from "../routes/import-gpx";
 import { type Route } from "../routes/route";
 import { RecordingStatus } from "./RecordingStatus";
+import { RouteList } from "./RouteList";
 
 interface Message {
   text: string;
@@ -42,6 +43,9 @@ interface ToolbarProps {
   onToggleRouteLines: () => void;
   recording: RecordingState;
   recordingRoute: Route | undefined;
+  selectedRoute: Route | undefined;
+  onSelectRoute: (route: Route) => void;
+  onCloseSelectedRoute: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -50,11 +54,19 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onToggleRouteLines,
   recording,
   recordingRoute,
+  selectedRoute,
+  onSelectRoute,
+  onCloseSelectedRoute,
 }) => {
   const map = useMap();
   const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
+  const [isRouteListOpen, setIsRouteListOpen] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const handleCloseRouteList = useCallback((): void => {
+    setIsRouteListOpen(false);
+    onCloseSelectedRoute();
+  }, [onCloseSelectedRoute]);
 
   useEffect(() => {
     if (!message || message.isError) {
@@ -103,7 +115,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         );
         map.fitBounds(latLngBounds(positions), {
           paddingTopLeft: [32, 32],
-          paddingBottomRight: [32, 160],
+          paddingBottomRight: [32, 224],
           maxZoom: 16,
         });
       }
@@ -150,7 +162,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </div>
         )}
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] ${isRouteListOpen ? "hidden" : "grid"}`}
+      >
         <div className="pointer-events-auto flex flex-col gap-3 justify-self-start">
           <button
             type="button"
@@ -164,6 +178,17 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               <circle cx="6" cy="19" r="2" />
               <circle cx="18" cy="5" r="2" />
               <path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className={`${ROUND_BUTTON} bg-white text-slate-800`}
+            aria-label="Routes"
+            title="Routes"
+            onClick={() => setIsRouteListOpen(true)}
+          >
+            <Icon>
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
             </Icon>
           </button>
           <button
@@ -212,6 +237,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </span>
         </button>
       </div>
+      {isRouteListOpen && (
+        <RouteList onClose={handleCloseRouteList} onSelect={onSelectRoute} selectedRouteId={selectedRoute?.id} />
+      )}
       <input ref={fileInput} className="hidden" type="file" multiple onChange={handleImport} />
     </>
   );
