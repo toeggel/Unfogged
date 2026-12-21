@@ -35,7 +35,7 @@ const Icon: React.FC<IconProps> = ({ children }) => (
 );
 
 const ROUND_BUTTON =
-  "flex size-12 items-center justify-center rounded-full shadow-lg enabled:hover:brightness-95 disabled:opacity-60";
+  "flex size-12 items-center justify-center rounded-full border border-outline shadow-lg enabled:hover:brightness-110 disabled:opacity-60";
 
 interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
@@ -144,15 +144,15 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {recording.isRecording && recordingRoute && <RecordingStatus route={recordingRoute} />}
         {shownMessage && (
           <div
-            className={`pointer-events-auto flex max-w-sm items-center gap-1 rounded-xl py-1 pr-1 pl-4 text-sm shadow-lg ${
-              shownMessage.isError ? "bg-white text-red-700" : "bg-slate-900 text-white"
+            className={`pointer-events-auto flex max-w-sm items-center gap-1 rounded-xl border bg-surface py-1 pr-1 pl-4 text-sm shadow-lg ${
+              shownMessage.isError ? "border-danger text-danger" : "border-success text-success"
             }`}
             role={shownMessage.isError ? "alert" : "status"}
           >
             <p>{shownMessage.text}</p>
             <button
               type="button"
-              className="min-h-11 min-w-11 shrink-0 text-lg hover:opacity-70"
+              className="min-h-11 min-w-11 shrink-0 text-lg hover:bg-surface-hover"
               aria-label="Dismiss message"
               title="Dismiss"
               onClick={dismissMessage}
@@ -168,7 +168,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <div className="pointer-events-auto flex flex-col gap-3 justify-self-start">
           <button
             type="button"
-            className={`${ROUND_BUTTON} ${showRouteLines ? "bg-blue-600 text-white" : "bg-white text-slate-800"}`}
+            className={`${ROUND_BUTTON} ${showRouteLines ? "bg-accent text-on-accent" : "bg-surface text-content"}`}
             aria-label="Show route lines"
             aria-pressed={showRouteLines}
             title="Show route lines"
@@ -182,7 +182,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </button>
           <button
             type="button"
-            className={`${ROUND_BUTTON} bg-white text-slate-800`}
+            className={`${ROUND_BUTTON} bg-surface text-content`}
             aria-label="Routes"
             title="Routes"
             onClick={() => setIsRouteListOpen(true)}
@@ -193,7 +193,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </button>
           <button
             type="button"
-            className={`${ROUND_BUTTON} bg-white text-slate-800`}
+            className={`${ROUND_BUTTON} bg-surface text-content`}
             aria-label="Import GPX"
             title="Import GPX"
             onClick={() => fileInput.current?.click()}
@@ -205,8 +205,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </div>
         <button
           type="button"
-          className={`pointer-events-auto flex size-14 items-center justify-center justify-self-center rounded-full bg-white shadow-lg enabled:hover:brightness-95 disabled:opacity-60 ${
-            recording.isRecording ? "ring-3 ring-rose-400/60" : ""
+          className={`pointer-events-auto flex size-14 items-center justify-center justify-self-center rounded-full border border-outline bg-surface shadow-lg enabled:hover:brightness-110 disabled:opacity-60 ${
+            recording.isRecording ? "ring-3 ring-danger" : ""
           }`}
           aria-label={recording.isRecording ? "Stop recording" : "Start recording"}
           aria-pressed={recording.isRecording}
@@ -215,14 +215,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           onClick={() => void (recording.isRecording ? recording.stopRecording() : recording.startRecording())}
         >
           {recording.isRecording ? (
-            <span className="size-4.5 rounded-sm bg-rose-500" />
+            <span className="size-4.5 rounded-sm bg-danger" />
           ) : (
-            <span className="size-5 rounded-full bg-rose-500" />
+            <span className="size-5 rounded-full bg-danger" />
           )}
         </button>
         <button
           type="button"
-          className={`${ROUND_BUTTON} pointer-events-auto justify-self-end bg-white text-slate-800`}
+          className={`${ROUND_BUTTON} pointer-events-auto justify-self-end bg-surface text-content`}
           aria-label="Locate me"
           title="Locate me"
           disabled={isLocating}

@@ -1,9 +1,46 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+@theme {
+  --color-surface: #2e3440;
+  --color-surface-hover: #3b4252;
+  --color-content: #eceff4;
+  --color-muted: #b8c2d4;
+  --color-outline: #8795ac;
+  --color-accent: #88c0d0;
+  --color-on-accent: #242933;
+  --color-danger: #f0a3ad;
+  --color-success: #a3be8c;
+}
+
 /* Tailwind 4 removed the pointer cursor from buttons. */
 @layer base {
+  :root {
+    color-scheme: dark;
+    background: var(--color-surface);
+    color: var(--color-content);
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }
+
+  button:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* Leaflet's stylesheet is unlayered, so these overrides must be too. */
+.leaflet-container {
+  background: var(--color-surface);
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-accent);
 }

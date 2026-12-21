@@ -138,9 +138,9 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
           onClose();
         }
       }}
-      className="absolute inset-x-0 top-auto bottom-0 z-[1001] mx-auto my-0 flex h-1/2 max-h-none w-full max-w-lg flex-col rounded-t-xl bg-white p-0 text-base text-slate-900 shadow-xl"
+      className="absolute inset-x-0 top-auto bottom-0 z-[1001] mx-auto my-0 flex h-1/2 max-h-none w-full max-w-lg flex-col rounded-t-xl border border-outline bg-surface p-0 text-base text-content shadow-xl"
     >
-      <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-2">
+      <header className="flex shrink-0 items-center justify-between border-b border-outline px-4 py-2">
         <h1 id="route-list-title" className="text-lg font-semibold">
           Routes
         </h1>
@@ -157,17 +157,17 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
             return (
               <li
                 key={route.id}
-                className={`flex items-center border-b border-slate-200 ${route.id === selectedRouteId ? "bg-orange-100" : ""}`}
+                className={`flex items-center border-b border-outline ${route.id === selectedRouteId ? "bg-accent text-on-accent" : ""}`}
               >
                 <button
                   type="button"
-                  className={`min-h-16 min-w-0 flex-1 px-4 py-3 text-left disabled:opacity-50 ${route.id === selectedRouteId ? "hover:bg-orange-100" : "hover:bg-slate-100"}`}
+                  className={`min-h-16 min-w-0 flex-1 px-4 py-3 text-left disabled:opacity-50 ${route.id === selectedRouteId ? "focus-visible:-outline-offset-3 focus-visible:outline-on-accent" : "hover:bg-surface-hover"}`}
                   disabled={route.segments.every((segment) => segment.length === 0)}
                   aria-pressed={route.id === selectedRouteId}
                   onClick={() => handleSelect(route)}
                 >
                   <span className="block font-medium wrap-anywhere">{route.name}</span>
-                  <span className="block text-sm text-slate-600">
+                  <span className={`block text-sm ${route.id === selectedRouteId ? "" : "text-muted"}`}>
                     {time === undefined
                       ? "date unknown"
                       : new Date(time).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}{" "}
@@ -176,7 +176,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
                 </button>
                 <button
                   type="button"
-                  className="flex min-h-11 shrink-0 items-center px-4 text-red-700 hover:bg-red-50"
+                  className={`flex min-h-11 shrink-0 items-center px-4 ${route.id === selectedRouteId ? "text-on-accent focus-visible:-outline-offset-3 focus-visible:outline-on-accent" : "text-danger hover:bg-surface-hover"}`}
                   aria-label={`Delete ${route.name}`}
                   onClick={() => handleDelete(route)}
                 >
@@ -198,10 +198,10 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
           })}
         </ul>
       )}
-      <footer className="mt-auto flex shrink-0 items-center justify-between border-t border-slate-200 px-2 pb-[env(safe-area-inset-bottom)]">
+      <footer className="mt-auto flex shrink-0 items-center justify-between border-t border-outline px-2 pb-[env(safe-area-inset-bottom)]">
         <button
           type="button"
-          className="min-h-11 px-2 text-sm text-red-700 disabled:opacity-50"
+          className="min-h-11 px-2 text-sm text-danger disabled:opacity-50"
           disabled={routes.length === 0}
           onClick={() => handleDelete(null)}
         >
