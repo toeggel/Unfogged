@@ -157,7 +157,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
             return (
               <li
                 key={route.id}
-                className={`flex items-center border-b border-outline ${route.id === selectedRouteId ? "bg-accent text-on-accent" : ""}`}
+                className={`flex items-center border-b border-outline ${route.id === selectedRouteId ? "bg-route-selected text-on-accent" : ""}`}
               >
                 <button
                   type="button"

@@ -2,15 +2,18 @@
 @import "leaflet/dist/leaflet.css";
 
 @theme {
-  --color-surface: #2e3440;
-  --color-surface-hover: #3b4252;
-  --color-content: #eceff4;
-  --color-muted: #b8c2d4;
-  --color-outline: #8795ac;
-  --color-accent: #88c0d0;
-  --color-on-accent: #242933;
-  --color-danger: #f0a3ad;
-  --color-success: #a3be8c;
+  --color-surface: #1e1e2e;
+  --color-surface-hover: #313244;
+  --color-content: #cdd6f4;
+  --color-muted: #a6adc8;
+  --color-outline: #7f849c;
+  --color-accent: #74c7ec;
+  --color-on-accent: #11111b;
+  --color-danger: #f38ba8;
+  --color-success: #a6e3a1;
+  --color-route: #89b4fa;
+  --color-route-selected: #fab387;
+  --color-route-casing: #11111b;
 }
 
 /* Tailwind 4 removed the pointer cursor from buttons. */
@@ -43,4 +46,17 @@
 
 .leaflet-control-attribution a {
   color: var(--color-accent);
+}
+
+/* Classes beat Leaflet's stroke attributes. The casing keeps light lines visible on light map tiles. */
+.route-casing {
+  stroke: var(--color-route-casing);
+}
+
+.route-line {
+  stroke: var(--color-route);
+}
+
+.route-line-selected {
+  stroke: var(--color-route-selected);
 }

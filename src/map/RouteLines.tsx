@@ -9,31 +9,42 @@ interface RouteLinesProps {
   highlightedRoute?: Route;
 }
 
-export const RouteLines: React.FC<RouteLinesProps> = ({ routes, highlightedRoute }) => (
-  <>
-    {routes
-      .filter((route) => route.id !== highlightedRoute?.id)
-      .flatMap((route) =>
-        route.segments.map((segment, segmentIndex) => {
-          const positions: LatLngExpression[] = segment.map((point) => [point.lat, point.lng]);
-          return (
-            <Polyline
-              key={`${route.id}-${segmentIndex}`}
-              positions={positions}
-              pathOptions={{ color: "#2563eb", weight: 3, opacity: 0.9 }}
-            />
-          );
-        }),
-      )}
-    {highlightedRoute?.segments.map((segment, segmentIndex) => {
-      const positions: LatLngExpression[] = segment.map((point) => [point.lat, point.lng]);
-      return (
+const toPositions = (route: Route): LatLngExpression[][] =>
+  route.segments.map((segment) => segment.map((point) => [point.lat, point.lng]));
+
+export const RouteLines: React.FC<RouteLinesProps> = ({ routes, highlightedRoute }) => {
+  const lines = routes
+    .filter((route) => route.id !== highlightedRoute?.id)
+    .flatMap((route) => toPositions(route).map((positions, index) => ({ key: `${route.id}-${index}`, positions })));
+  const highlightedLines = highlightedRoute ? toPositions(highlightedRoute) : [];
+
+  // Casings go first so crossing lines are not cut by another route's casing.
+  return (
+    <>
+      {lines.map((line) => (
         <Polyline
-          key={`highlight-${highlightedRoute.id}-${segmentIndex}`}
-          positions={positions}
-          pathOptions={{ color: "#f97316", weight: 7, opacity: 1 }}
+          key={`casing-${line.key}`}
+          positions={line.positions}
+          pathOptions={{ className: "route-casing", weight: 6 }}
         />
-      );
-    })}
-  </>
-);
+      ))}
+      {lines.map((line) => (
+        <Polyline key={line.key} positions={line.positions} pathOptions={{ className: "route-line", weight: 3 }} />
+      ))}
+      {highlightedLines.map((positions, index) => (
+        <Polyline
+          key={`highlight-casing-${index}`}
+          positions={positions}
+          pathOptions={{ className: "route-casing", weight: 10 }}
+        />
+      ))}
+      {highlightedLines.map((positions, index) => (
+        <Polyline
+          key={`highlight-${index}`}
+          positions={positions}
+          pathOptions={{ className: "route-line-selected", weight: 6 }}
+        />
+      ))}
+    </>
+  );
+};
