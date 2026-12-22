@@ -157,6 +157,11 @@ export const MapScreen: React.FC = () => {
     setIsFollowing(true);
   }, []);
   const handleMapPan = useCallback((): void => setIsFollowing(false), []);
+  useEffect(() => {
+    if (recording.isRecording) {
+      setIsFollowing(true);
+    }
+  }, [recording.isRecording]);
   const handleToggleRouteLines = useCallback((): void => {
     const next = !showRouteLines;
     localStorage.setItem("show-route-lines", String(next));
