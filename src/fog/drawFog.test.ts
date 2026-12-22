@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { drawFog } from "./drawFog";
+import { drawFog, FOG_COLOR } from "./drawFog";
 import { FADE_DAYS, MAX_VISITED_OPACITY } from "./age";
 import { type Route } from "../routes/route";
 
@@ -56,9 +56,9 @@ describe("drawFog", () => {
 
     expect(strokes).toEqual([
       { operation: "destination-out", style: "#000" },
-      { operation: "source-over", style: `rgba(15, 23, 42, ${MAX_VISITED_OPACITY})` },
+      { operation: "source-over", style: `rgba(${FOG_COLOR}, ${MAX_VISITED_OPACITY})` },
       { operation: "destination-out", style: "#000" },
-      { operation: "source-over", style: "rgba(15, 23, 42, 0)" },
+      { operation: "source-over", style: `rgba(${FOG_COLOR}, 0)` },
     ]);
   });
 });

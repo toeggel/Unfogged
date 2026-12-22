@@ -1,13 +1,17 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { Capacitor } from "@capacitor/core";
-import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
-import { Share } from "@capacitor/share";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { DomEvent, latLngBounds } from "leaflet";
 import { useMap } from "react-leaflet";
 
 import { visitTime, type Route } from "../routes/route";
 import { parseBackup, toBackup } from "../storage/backup";
 import { addMissingRoutes, deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
+
+interface BackupFilePlugin {
+  save(options: { filename: string; contents: string }): Promise<{ saved: boolean }>;
+}
+
+const BackupFile = registerPlugin<BackupFilePlugin>("BackupFile");
 
 interface RouteListProps {
   onClose: () => void;
@@ -20,6 +24,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
   const map = useMap();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isBackingUp, setIsBackingUp] = useState(false);
   const routes = useRoutes();
   const sortedRoutes = useMemo(
     () => [...routes].sort((first, second) => (visitTime(second) ?? -Infinity) - (visitTime(first) ?? -Infinity)),
@@ -68,20 +73,18 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
   };
 
   const handleBackup = async (): Promise<void> => {
+    setIsBackingUp(true);
     onMessage(null);
-    const date = new Date().toISOString().slice(0, 10);
-    const filename = `unfogged-backup-${date}.json`;
-    const contents = JSON.stringify(toBackup(routes), null, 2);
 
     try {
+      const date = new Date().toISOString().slice(0, 10);
+      const filename = `unfogged-backup-${date}.json`;
+      const contents = JSON.stringify(toBackup(routes), null, 2);
       if (Capacitor.isNativePlatform()) {
-        const { uri } = await Filesystem.writeFile({
-          path: filename,
-          data: contents,
-          directory: Directory.Cache,
-          encoding: Encoding.UTF8,
-        });
-        await Share.share({ title: "Unfogged backup", url: uri, dialogTitle: "Share backup" });
+        const { saved } = await BackupFile.save({ filename, contents });
+        if (saved) {
+          onMessage({ text: "Backup saved.", isError: false });
+        }
       } else {
         const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
         const link = document.createElement("a");
@@ -97,6 +100,8 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         text: backupError instanceof Error ? backupError.message : "Could not back up routes.",
         isError: true,
       });
+    } finally {
+      setIsBackingUp(false);
     }
   };
 
@@ -202,7 +207,12 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         >
           Delete all
         </button>
-        <button type="button" className="min-h-11 px-2 text-sm" onClick={handleBackup}>
+        <button
+          type="button"
+          className="min-h-11 px-2 text-sm disabled:opacity-50"
+          disabled={isBackingUp}
+          onClick={handleBackup}
+        >
           Backup
         </button>
         <button type="button" className="min-h-11 px-2 text-sm" onClick={() => fileInputRef.current?.click()}>
