@@ -23,6 +23,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 16  | [Location unavailable during recording](16-location-unavailable.md) | todo   | 08, 12     | yes         |
 | 17  | [Improve code quality and maintainability](17-code-quality.md)      | todo   | –          | yes         |
 | 18  | [Cache Gradle dependencies in CI](18-gradle-cache.md)               | done   | –          |             |
+| 19  | [Route safety: GPX files and stable ids](19-route-safety.md)        | todo   | –          | yes         |
 
 ## Workflow (for agents)
 
