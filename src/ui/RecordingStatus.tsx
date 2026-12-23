@@ -27,10 +27,10 @@ export const RecordingStatus: React.FC<RecordingStatusProps> = ({ route }) => {
 
   return (
     <p
-      className="flex items-center gap-2 rounded-full bg-slate-900/90 px-4 py-2 text-sm font-medium text-white tabular-nums shadow-lg"
+      className="flex items-center gap-2 rounded-full border border-outline bg-surface px-4 py-2 text-sm font-medium text-content tabular-nums shadow-lg"
       role="status"
     >
-      <span className="size-2.5 animate-pulse rounded-full bg-rose-500" aria-hidden="true" />
+      <span className="size-2.5 rounded-full bg-danger" aria-hidden="true" />
       Recording {formatElapsed(now - (route.startedAt ?? now))} · {formatDistance(routeLength(route))}
     </p>
   );

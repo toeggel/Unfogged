@@ -17,7 +17,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 10  | [Backup and restore](10-backup-and-restore.md)                      | done   | 09         |             |
 | 11  | [MVP acceptance](11-mvp-acceptance.md)                              | todo   | all        | yes         |
 | 12  | [Follow position while recording](12-follow-while-recording.md)     | done   | 08         | yes         |
-| 13  | [Dark theme](13-dark-theme.md)                                      | todo   | 09, 10, 12 |             |
+| 13  | [Dark theme](13-dark-theme.md)                                      | done   | 09, 10, 12 |             |
 | 14  | [Upgrade dependencies](14-upgrade-dependencies.md)                  | todo   | –          | yes         |
 | 15  | [Investigate UI and UX consistency](15-ui-ux-investigation.md)      | todo   | –          |             |
 | 16  | [Location unavailable during recording](16-location-unavailable.md) | todo   | 08, 12     | yes         |

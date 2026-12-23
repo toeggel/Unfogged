@@ -1,9 +1,67 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+@theme {
+  --color-surface: #1e1e2e;
+  --color-surface-hover: #313244;
+  --color-content: #cdd6f4;
+  --color-muted: #a6adc8;
+  --color-outline: #7f849c;
+  --color-accent: #74c7ec;
+  --color-on-accent: #11111b;
+  --color-danger: #f38ba8;
+  --color-success: #a6e3a1;
+  --color-route: #89b4fa;
+  --color-route-selected: #fab387;
+  --color-route-casing: #11111b;
+}
+
 /* Tailwind 4 removed the pointer cursor from buttons. */
 @layer base {
+  :root {
+    color-scheme: dark;
+    background: var(--color-surface);
+    color: var(--color-content);
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }
+
+  button:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* Leaflet's stylesheet is unlayered, so these overrides must be too. */
+.leaflet-container {
+  background: var(--color-surface);
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-accent);
+}
+
+/* Classes beat Leaflet's stroke attributes. The casing keeps light lines visible on light map tiles. */
+.route-casing {
+  stroke: var(--color-route-casing);
+}
+
+.route-line {
+  stroke: var(--color-route);
+}
+
+.route-line-selected {
+  stroke: var(--color-route-selected);
+}
+
+.position-marker {
+  stroke: var(--color-route-casing);
+  fill: var(--color-accent);
 }

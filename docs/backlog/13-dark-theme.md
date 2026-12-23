@@ -6,7 +6,7 @@ Give the app a comfortable, colorful dark appearance without making a future lig
 
 ## Scope
 
-- Use a Nord-inspired palette: dark blue-gray surfaces, light text, and restrained color accents. Adjust colors for readability rather than matching the palette exactly.
+- Use a Catppuccin Mocha-inspired palette: dark purple-gray surfaces, light text, and restrained color accents. Adjust colors for readability rather than matching the palette exactly.
 - Theme the existing controls, panels, messages, and their active, recording, error, and disabled states consistently.
 - Define a small set of semantic UI colors in CSS and use them instead of scattered palette colors. A future light theme should be able to replace these values without rewriting components.
 - Keep the existing map tiles and fog behavior. Ensure controls, route lines, location marker, and fog remain distinguishable against the map; adjust their colors only if needed.
