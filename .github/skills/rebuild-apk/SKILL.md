@@ -16,5 +16,5 @@ Rebuild the Android APK from the current web source. Run each step and stop if o
 Notes:
 
 - On Windows use `./gradlew.bat` if `./gradlew` is not resolvable.
-- Do not modify `capacitor.config.ts`, `android/local.properties`, or SDK settings — assume the environment is already configured per [README.md](../../README.md#capacitor--android-build).
+- Do not modify `capacitor.config.ts`, `android/local.properties`, or SDK settings — assume the Android SDK is already configured.
 - After a successful build, report the output APK path under `android/app/build/outputs/`.

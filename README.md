@@ -1,12 +1,18 @@
 # Unfogged
 
-A local-first map that shows where you have walked.
+A personal map that reveals where you've walked and slowly fades back to fog over time. Your routes stay on your device.
 
 ```sh
 npm install
 npm run dev
 npm run check
 ```
+
+## Workflow
+
+- `/resume` - see current progress, open PRs and the next ready ticket.
+- `/next-ticket` - take the next ready ticket; pass a number to choose one.
+- Ticket status and dependencies live in the [backlog](docs/backlog/README.md).
 
 For Android builds, follow [the APK rebuild skill](.github/skills/rebuild-apk/SKILL.md).
 
