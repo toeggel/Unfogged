@@ -3,23 +3,24 @@
 One file per ticket. This table is the only place for status: `todo`, `blocked` or `done`.
 After a long break, use `/resume` for a concise project recap and next step.
 
-| #   | Ticket                                                          | Status | Depends on | Device test |
-| --- | --------------------------------------------------------------- | ------ | ---------- | ----------- |
-| 01  | [Clean skeleton](01-clean-skeleton.md)                          | done   | –          |             |
-| 02  | [CI and debug APK](02-ci.md)                                    | done   | 01         |             |
-| 03  | [Spike: background location](03-spike-background-location.md)   | done   | 02         | yes         |
-| 04  | [Route model and storage](04-route-model-and-storage.md)        | done   | 01         |             |
-| 05  | [Map screen](05-map-screen.md)                                  | done   | 01         |             |
-| 06  | [GPX import and route lines](06-gpx-import.md)                  | done   | 04, 05     |             |
-| 07  | [Fog](07-fog.md)                                                | done   | 06         | yes         |
-| 08  | [Recording](08-recording.md)                                    | done   | 03, 07     | yes         |
-| 09  | [Route list and delete](09-route-list.md)                       | done   | 04, 05     |             |
-| 10  | [Backup and restore](10-backup-and-restore.md)                  | done   | 09         |             |
-| 11  | [MVP acceptance](11-mvp-acceptance.md)                          | todo   | all        | yes         |
-| 12  | [Follow position while recording](12-follow-while-recording.md) | done   | 08         | yes         |
-| 13  | [Dark theme](13-dark-theme.md)                                  | todo   | 09, 10, 12 |             |
-| 14  | [Upgrade dependencies](14-upgrade-dependencies.md)              | todo   | –          | yes         |
-| 15  | [Investigate UI and UX consistency](15-ui-ux-investigation.md)  | todo   | –          |             |
+| #   | Ticket                                                              | Status | Depends on | Device test |
+| --- | ------------------------------------------------------------------- | ------ | ---------- | ----------- |
+| 01  | [Clean skeleton](01-clean-skeleton.md)                              | done   | –          |             |
+| 02  | [CI and debug APK](02-ci.md)                                        | done   | 01         |             |
+| 03  | [Spike: background location](03-spike-background-location.md)       | done   | 02         | yes         |
+| 04  | [Route model and storage](04-route-model-and-storage.md)            | done   | 01         |             |
+| 05  | [Map screen](05-map-screen.md)                                      | done   | 01         |             |
+| 06  | [GPX import and route lines](06-gpx-import.md)                      | done   | 04, 05     |             |
+| 07  | [Fog](07-fog.md)                                                    | done   | 06         | yes         |
+| 08  | [Recording](08-recording.md)                                        | done   | 03, 07     | yes         |
+| 09  | [Route list and delete](09-route-list.md)                           | done   | 04, 05     |             |
+| 10  | [Backup and restore](10-backup-and-restore.md)                      | done   | 09         |             |
+| 11  | [MVP acceptance](11-mvp-acceptance.md)                              | todo   | all        | yes         |
+| 12  | [Follow position while recording](12-follow-while-recording.md)     | done   | 08         | yes         |
+| 13  | [Dark theme](13-dark-theme.md)                                      | todo   | 09, 10, 12 |             |
+| 14  | [Upgrade dependencies](14-upgrade-dependencies.md)                  | todo   | –          | yes         |
+| 15  | [Investigate UI and UX consistency](15-ui-ux-investigation.md)      | todo   | –          |             |
+| 16  | [Location unavailable during recording](16-location-unavailable.md) | todo   | 08, 12     | yes         |
 
 ## Workflow (for agents)
 
