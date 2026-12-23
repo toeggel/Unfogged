@@ -63,6 +63,8 @@ jobs:
           fi
           mkdir -p "$HOME/.android"
           printf '%s' "$DEBUG_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+          # The runner sets XDG_CONFIG_HOME, which Gradle would otherwise prefer.
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: npm ci
