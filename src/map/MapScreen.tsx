@@ -90,13 +90,7 @@ const RecordingPosition: React.FC<RecordingPositionProps> = ({ position, shouldF
     return null;
   }
 
-  return (
-    <CircleMarker
-      center={position}
-      radius={8}
-      pathOptions={{ color: "#ffffff", fillColor: "#2563eb", fillOpacity: 1, weight: 3 }}
-    />
-  );
+  return <CircleMarker center={position} radius={8} className="position-marker" weight={3} fillOpacity={1} />;
 };
 
 interface FogOverlayProps {

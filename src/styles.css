@@ -60,3 +60,8 @@
 .route-line-selected {
   stroke: var(--color-route-selected);
 }
+
+.position-marker {
+  stroke: var(--color-route-casing);
+  fill: var(--color-accent);
+}
