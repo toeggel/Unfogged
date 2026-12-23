@@ -21,6 +21,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 14  | [Upgrade dependencies](14-upgrade-dependencies.md)                  | todo   | –          | yes         |
 | 15  | [Investigate UI and UX consistency](15-ui-ux-investigation.md)      | todo   | –          |             |
 | 16  | [Location unavailable during recording](16-location-unavailable.md) | todo   | 08, 12     | yes         |
+| 17  | [Improve code quality and maintainability](17-code-quality.md)      | todo   | –          | yes         |
 
 ## Workflow (for agents)
 
