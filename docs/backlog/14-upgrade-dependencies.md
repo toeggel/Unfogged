@@ -17,6 +17,10 @@ Review all project dependencies and upgrade to the latest stable versions, inclu
 - Formatting, `npm run check`, and the Android debug APK build pass; CI is green.
 - On the phone, smoke-test GPX import, map/fog, screen-off recording, route deletion, and backup/save/restore.
 
+## Compatibility notes
+
+- Gradle 9.8.2 and AGP 9.4.1 are the versions shipped by the Capacitor 9.2 migration template. The separately latest Gradle 9.9.4 and AGP 9.5.3 releases were reviewed but not mixed with the template's tested migration pair.
+
 ## Out of scope
 
 New features, unrelated refactoring, and global software installation without approval.
