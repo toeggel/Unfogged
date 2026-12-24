@@ -4,9 +4,9 @@ import type { LatLngLiteral } from "leaflet";
 
 import { Toolbar } from "../ui/Toolbar";
 import { useRoutes } from "../storage/db";
-import { FOG_PANE, FOG_PANE_Z_INDEX, FogLayer } from "../fog/FogLayer";
+import { FogLayer } from "../fog/FogLayer";
 import { useRecording } from "../recording/useRecording";
-import { type Route } from "../routes/route";
+import { getLastRoutePoint, type Route } from "../routes/route";
 import { RouteLines } from "./RouteLines";
 
 interface SavedMapView {
@@ -66,20 +66,23 @@ const SaveMapView: React.FC = () => {
   return null;
 };
 
-interface RecordingPositionProps {
+interface PositionMarkerProps {
   position: LatLngLiteral | null;
   shouldFollow: boolean;
   onPan: () => void;
 }
 
-const RecordingPosition: React.FC<RecordingPositionProps> = ({ position, shouldFollow, onPan }) => {
+const PositionMarker: React.FC<PositionMarkerProps> = ({ position, shouldFollow, onPan }) => {
   const map = useMap();
   const previousPositionRef = useRef<LatLngLiteral | null>(null);
 
   useMapEvents({ dragstart: onPan });
 
   useEffect(() => {
-    const positionChanged = position !== previousPositionRef.current;
+    const previousPosition = previousPositionRef.current;
+    const positionChanged =
+      position !== null &&
+      (previousPosition === null || position.lat !== previousPosition.lat || position.lng !== previousPosition.lng);
     previousPositionRef.current = position;
     if (position !== null && shouldFollow && positionChanged) {
       map.panTo(position, { animate: false });
@@ -106,8 +109,6 @@ const FogOverlay: React.FC<FogOverlayProps> = ({ routes }) => {
   const fogLayer = fogLayerRef.current;
 
   useEffect(() => {
-    const pane = map.getPane(FOG_PANE) ?? map.createPane(FOG_PANE);
-    pane.style.zIndex = String(FOG_PANE_Z_INDEX);
     fogLayer.addTo(map);
     return () => {
       fogLayer.remove();
@@ -117,22 +118,6 @@ const FogOverlay: React.FC<FogOverlayProps> = ({ routes }) => {
   useEffect(() => {
     fogLayer.setRoutes(routes);
   }, [fogLayer, routes]);
-
-  return null;
-};
-
-const getLastPosition = (route: Route | undefined): LatLngLiteral | null => {
-  if (route === undefined) {
-    return null;
-  }
-
-  for (let segmentIndex = route.segments.length - 1; segmentIndex >= 0; segmentIndex -= 1) {
-    const segment = route.segments[segmentIndex];
-    const point = segment[segment.length - 1];
-    if (point !== undefined) {
-      return { lat: point.lat, lng: point.lng };
-    }
-  }
 
   return null;
 };
@@ -162,7 +147,10 @@ export const MapScreen: React.FC = () => {
     setShowRouteLines(next);
   }, [showRouteLines]);
   const recordingRoute = routes.find((route) => route.recording === true);
-  const recordingPosition = useMemo(() => getLastPosition(recordingRoute), [recordingRoute]);
+  const recordingPosition = useMemo(() => {
+    const point = getLastRoutePoint(recordingRoute);
+    return point === null ? null : { lat: point.lat, lng: point.lng };
+  }, [recordingRoute]);
   const position = recording.isRecording ? recordingPosition : location;
 
   return (
@@ -183,11 +171,7 @@ export const MapScreen: React.FC = () => {
         {(showRouteLines || selectedRoute) && (
           <RouteLines routes={showRouteLines ? routes : []} highlightedRoute={selectedRoute} />
         )}
-        <RecordingPosition
-          position={position}
-          shouldFollow={recording.isRecording && isFollowing}
-          onPan={handleMapPan}
-        />
+        <PositionMarker position={position} shouldFollow={recording.isRecording && isFollowing} onPan={handleMapPan} />
         <Toolbar
           onLocationFound={handleLocationFound}
           showRouteLines={showRouteLines}

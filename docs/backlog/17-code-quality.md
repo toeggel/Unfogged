@@ -26,3 +26,10 @@ Make the code base simpler and easier to change without changing user-visible be
 ## Out of scope
 
 Features, UI redesign, dependency upgrades, and new frameworks or state-management layers.
+
+## Findings report
+
+- `src/routes/route.ts`: route and recording code both looked up the last route point. Move the lookup to `getLastRoutePoint` and test it.
+- `src/map/MapScreen.tsx`: the position marker followed by object identity. Follow only when the coordinates change and rename the component `PositionMarker`.
+- `src/fog/FogLayer.ts` and `src/map/MapScreen.tsx`: fog pane setup was owned by the overlay while `FogLayer` assumed it existed. `FogLayer.onAdd` now creates and styles the pane.
+- `src/` as a whole: no larger module split or abstraction was needed. Pure route, fog, filter, import, and backup logic is already separated from React and storage glue.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { deleteRoute, db, putRoute, replaceRoute } from "../storage/db";
 import { writeRecordedRouteFile } from "../storage/gpx-files";
-import { finishRoute, type Route, type RoutePoint } from "../routes/route";
+import { finishRoute, getLastRoutePoint, type Route, type RoutePoint } from "../routes/route";
 import { acceptFix } from "./filter";
 import { startLocationTracking, type LocationFix, type StopLocationTracking } from "./location";
 
@@ -32,16 +32,6 @@ const finishRecording = async (route: Route, endedAt: number | undefined): Promi
   return finishedRoute;
 };
 
-const lastRoutePoint = (route: Route): RoutePoint | null => {
-  for (let segmentIndex = route.segments.length - 1; segmentIndex >= 0; segmentIndex -= 1) {
-    const segment = route.segments[segmentIndex];
-    if (segment.length > 0) {
-      return segment[segment.length - 1];
-    }
-  }
-  return null;
-};
-
 export const useRecording = (): RecordingState => {
   const [isReady, setIsReady] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -60,7 +50,7 @@ export const useRecording = (): RecordingState => {
     const recoverInterruptedRecordings = async (): Promise<void> => {
       const routes = await db.routes.filter((route) => route.recording === true).toArray();
       for (const route of routes) {
-        const finishedRoute = await finishRecording(route, lastRoutePoint(route)?.time ?? route.startedAt);
+        const finishedRoute = await finishRecording(route, getLastRoutePoint(route)?.time ?? route.startedAt);
         if (finishedRoute !== null) {
           await writeRecordedRouteFile(finishedRoute).catch((fileError: unknown) => {
             if (mounted) {
@@ -102,7 +92,7 @@ export const useRecording = (): RecordingState => {
       return;
     }
 
-    const lastPoint = lastRoutePoint(route);
+    const lastPoint = getLastRoutePoint(route);
     const decision = acceptFix(lastPoint, fix);
     if (decision === "skip") {
       return;

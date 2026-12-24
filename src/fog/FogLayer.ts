@@ -21,15 +21,13 @@ export class FogLayer extends Layer {
 
   onAdd(map: LeafletMap): this {
     this.map = map;
+    const pane = map.getPane(FOG_PANE) ?? map.createPane(FOG_PANE);
+    pane.style.zIndex = String(FOG_PANE_Z_INDEX);
+
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (context === null) {
       throw new Error("Could not create fog canvas context");
-    }
-
-    const pane = map.getPane(FOG_PANE);
-    if (pane === undefined) {
-      throw new Error(`Map pane "${FOG_PANE}" does not exist`);
     }
 
     canvas.style.position = "absolute";
