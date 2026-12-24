@@ -19,7 +19,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 12  | [Follow position while recording](12-follow-while-recording.md)     | done   | 08         | yes         |
 | 13  | [Dark theme](13-dark-theme.md)                                      | done   | 09, 10, 12 |             |
 | 14  | [Upgrade dependencies](14-upgrade-dependencies.md)                  | done   | –          | yes         |
-| 15  | [Investigate UI and UX consistency](15-ui-ux-investigation.md)      | todo   | –          |             |
+| 15  | [Investigate UI and UX consistency](15-ui-ux-investigation.md)      | done   | –          |             |
 | 16  | [Location unavailable during recording](16-location-unavailable.md) | todo   | 08, 12     | yes         |
 | 17  | [Improve code quality and maintainability](17-code-quality.md)      | todo   | –          | yes         |
 | 18  | [Cache Gradle dependencies in CI](18-gradle-cache.md)               | done   | –          |             |

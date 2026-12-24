@@ -35,7 +35,7 @@ const Icon: React.FC<IconProps> = ({ children }) => (
 );
 
 const ROUND_BUTTON =
-  "flex size-12 items-center justify-center rounded-full border border-outline shadow-lg enabled:hover:brightness-110 disabled:opacity-60";
+  "flex size-12 items-center justify-center rounded-full border border-outline shadow-lg enabled:active:brightness-90 disabled:opacity-60";
 
 interface ToolbarProps {
   onLocationFound: (position: LatLngLiteral) => void;
@@ -144,20 +144,31 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {recording.isRecording && recordingRoute && <RecordingStatus route={recordingRoute} />}
         {shownMessage && (
           <div
-            className={`pointer-events-auto flex max-w-sm items-center gap-1 rounded-xl border bg-surface py-1 pr-1 pl-4 text-sm shadow-lg ${
+            className={`pointer-events-auto flex min-w-0 max-w-sm items-center gap-1 rounded-xl border bg-surface py-1 pr-1 pl-4 text-sm shadow-lg ${
               shownMessage.isError ? "border-danger text-danger" : "border-success text-success"
             }`}
             role={shownMessage.isError ? "alert" : "status"}
           >
-            <p>{shownMessage.text}</p>
+            <p className="min-w-0 wrap-anywhere">{shownMessage.text}</p>
             <button
               type="button"
-              className="min-h-11 min-w-11 shrink-0 text-lg hover:bg-surface-hover"
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-surface-hover active:bg-outline/40"
               aria-label="Dismiss message"
               title="Dismiss"
               onClick={dismissMessage}
             >
-              ×
+              <svg
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
             </button>
           </div>
         )}
@@ -168,7 +179,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         <div className="pointer-events-auto flex flex-col gap-3 justify-self-start">
           <button
             type="button"
-            className={`${ROUND_BUTTON} ${showRouteLines ? "bg-accent text-on-accent" : "bg-surface text-content"}`}
+            className={`${ROUND_BUTTON} ${showRouteLines ? "bg-accent text-on-accent enabled:hover:brightness-110" : "bg-surface text-content enabled:hover:bg-surface-hover"}`}
             aria-label="Show route lines"
             aria-pressed={showRouteLines}
             title="Show route lines"
@@ -182,7 +193,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </button>
           <button
             type="button"
-            className={`${ROUND_BUTTON} bg-surface text-content`}
+            className={`${ROUND_BUTTON} bg-surface text-content enabled:hover:bg-surface-hover`}
             aria-label="Routes"
             title="Routes"
             onClick={() => setIsRouteListOpen(true)}
@@ -193,7 +204,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </button>
           <button
             type="button"
-            className={`${ROUND_BUTTON} bg-surface text-content`}
+            className={`${ROUND_BUTTON} bg-surface text-content enabled:hover:bg-surface-hover`}
             aria-label="Import GPX"
             title="Import GPX"
             onClick={() => fileInput.current?.click()}
@@ -205,7 +216,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </div>
         <button
           type="button"
-          className={`pointer-events-auto flex size-14 items-center justify-center justify-self-center rounded-full border border-outline bg-surface shadow-lg enabled:hover:brightness-110 disabled:opacity-60 ${
+          className={`pointer-events-auto flex size-14 items-center justify-center justify-self-center rounded-full border border-outline bg-surface shadow-lg enabled:hover:bg-surface-hover enabled:active:brightness-90 disabled:opacity-60 ${
             recording.isRecording ? "ring-3 ring-danger" : ""
           }`}
           aria-label={recording.isRecording ? "Stop recording" : "Start recording"}
@@ -222,7 +233,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </button>
         <button
           type="button"
-          className={`${ROUND_BUTTON} pointer-events-auto justify-self-end bg-surface text-content`}
+          className={`${ROUND_BUTTON} pointer-events-auto justify-self-end bg-surface text-content enabled:hover:bg-surface-hover`}
           aria-label="Locate me"
           title="Locate me"
           disabled={isLocating}
