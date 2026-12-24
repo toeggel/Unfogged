@@ -14,6 +14,7 @@ export interface LocationFix {
 export type StopLocationTracking = () => Promise<void>;
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
+const LOCATION_UNAVAILABLE_MESSAGE = "Location unavailable. Check location permissions or services.";
 
 const requestLocationNotificationPermission = async (): Promise<boolean> => {
   if (Capacitor.getPlatform() !== "android") {
@@ -49,7 +50,10 @@ const toLocationFix = (location: Location): LocationFix => {
   };
 };
 
-export const startLocationTracking = async (onFix: (fix: LocationFix) => void): Promise<StopLocationTracking> => {
+export const startLocationTracking = async (
+  onFix: (fix: LocationFix) => void,
+  onError: (message: string) => void,
+): Promise<StopLocationTracking> => {
   if (Capacitor.isNativePlatform()) {
     if (!(await requestLocationNotificationPermission())) {
       throw new Error("Enable notifications for this app in Android settings before recording.");
@@ -64,10 +68,18 @@ export const startLocationTracking = async (onFix: (fix: LocationFix) => void): 
       },
       (location, error: CallbackError | undefined) => {
         if (error) {
-          throw error;
+          onError(LOCATION_UNAVAILABLE_MESSAGE);
+          return;
         }
         if (location) {
-          onFix(toLocationFix(location));
+          let fix: LocationFix;
+          try {
+            fix = toLocationFix(location);
+          } catch {
+            onError("Could not read location fix.");
+            return;
+          }
+          onFix(fix);
         }
       },
     );
@@ -87,8 +99,8 @@ export const startLocationTracking = async (onFix: (fix: LocationFix) => void): 
         ...(position.coords.altitude === null ? {} : { alt: position.coords.altitude }),
       });
     },
-    (error) => {
-      throw error;
+    () => {
+      onError(LOCATION_UNAVAILABLE_MESSAGE);
     },
   );
 

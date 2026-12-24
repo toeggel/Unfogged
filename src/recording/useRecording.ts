@@ -10,6 +10,7 @@ export interface RecordingState {
   isRecording: boolean;
   isBusy: boolean;
   error: string | null;
+  locationError: string | null;
   startRecording: () => Promise<void>;
   stopRecording: () => Promise<void>;
   dismissError: () => void;
@@ -33,6 +34,7 @@ export const useRecording = (): RecordingState => {
   const [isStarting, setIsStarting] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const routeRef = useRef<Route | null>(null);
   const stopTrackingRef = useRef<StopLocationTracking | null>(null);
   const acceptFixesRef = useRef(false);
@@ -75,7 +77,15 @@ export const useRecording = (): RecordingState => {
     };
   }, []);
 
+  const handleLocationError = useCallback((message: string): void => {
+    if (!acceptFixesRef.current) {
+      return;
+    }
+    setLocationError(message);
+  }, []);
+
   const handleFix = useCallback((fix: LocationFix): void => {
+    setLocationError(null);
     const route = routeRef.current;
     if (!acceptFixesRef.current || route === null) {
       return;
@@ -136,8 +146,9 @@ export const useRecording = (): RecordingState => {
 
       routeRef.current = route;
       acceptFixesRef.current = true;
+      setLocationError(null);
       try {
-        stopTrackingRef.current = await startLocationTracking(handleFix);
+        stopTrackingRef.current = await startLocationTracking(handleFix, handleLocationError);
         setIsRecording(true);
       } catch (startError: unknown) {
         acceptFixesRef.current = false;
@@ -156,12 +167,12 @@ export const useRecording = (): RecordingState => {
     } finally {
       setIsStarting(false);
     }
-  }, [handleFix, isReady, isRecording, isStarting]);
+  }, [handleFix, handleLocationError, isReady, isRecording, isStarting]);
 
   const stopRecording = useCallback(async (): Promise<void> => {
     const stopTracking = stopTrackingRef.current;
     const route = routeRef.current;
-    if (!isRecording || stopTracking === null || route === null || isStopping) {
+    if (!isRecording || route === null || isStopping) {
       return;
     }
 
@@ -169,19 +180,22 @@ export const useRecording = (): RecordingState => {
     setIsStopping(true);
     acceptFixesRef.current = false;
 
-    try {
-      await stopTracking();
-    } catch (stopError: unknown) {
-      acceptFixesRef.current = true;
-      setError(`Could not stop recording: ${errorMessage(stopError)}`);
-      setIsStopping(false);
-      return;
+    if (stopTracking !== null) {
+      try {
+        await stopTracking();
+      } catch (stopError: unknown) {
+        acceptFixesRef.current = true;
+        setError(`Could not stop recording: ${errorMessage(stopError)}`);
+        setIsStopping(false);
+        return;
+      }
     }
 
     stopTrackingRef.current = null;
     await pendingSaveRef.current;
     routeRef.current = null;
     setIsRecording(false);
+    setLocationError(null);
 
     try {
       if (route.segments.reduce((count, segment) => count + segment.length, 0) < 2) {
@@ -196,13 +210,17 @@ export const useRecording = (): RecordingState => {
     }
   }, [isRecording, isStopping]);
 
-  const dismissError = useCallback((): void => setError(null), []);
+  const dismissError = useCallback((): void => {
+    setError(null);
+    setLocationError(null);
+  }, []);
 
   return {
     isReady,
     isRecording,
     isBusy: isStarting || isStopping,
     error,
+    locationError,
     startRecording,
     stopRecording,
     dismissError,

@@ -38,7 +38,12 @@ describe("location notification permission", () => {
     requestPermissions.mockResolvedValue({ display: "granted" });
     addWatcher.mockResolvedValue("watcher");
 
-    await expect(startLocationTracking(() => {})).resolves.toBeTypeOf("function");
+    await expect(
+      startLocationTracking(
+        () => {},
+        () => {},
+      ),
+    ).resolves.toBeTypeOf("function");
     expect(requestPermissions).toHaveBeenCalledOnce();
   });
 
@@ -46,14 +51,24 @@ describe("location notification permission", () => {
     checkPermissions.mockResolvedValue({ display: "prompt" });
     requestPermissions.mockResolvedValue({ display: "denied" });
 
-    await expect(startLocationTracking(() => {})).rejects.toThrow("Enable notifications");
+    await expect(
+      startLocationTracking(
+        () => {},
+        () => {},
+      ),
+    ).rejects.toThrow("Enable notifications");
     expect(addWatcher).not.toHaveBeenCalled();
   });
 
   it("does not start tracking when notifications are denied", async () => {
     checkPermissions.mockResolvedValue({ display: "denied" });
 
-    await expect(startLocationTracking(() => {})).rejects.toThrow("Enable notifications");
+    await expect(
+      startLocationTracking(
+        () => {},
+        () => {},
+      ),
+    ).rejects.toThrow("Enable notifications");
     expect(requestPermissions).not.toHaveBeenCalled();
     expect(addWatcher).not.toHaveBeenCalled();
   });
@@ -62,7 +77,10 @@ describe("location notification permission", () => {
     checkPermissions.mockResolvedValue({ display: "granted" });
     addWatcher.mockResolvedValue("watcher");
 
-    await startLocationTracking(() => {});
+    await startLocationTracking(
+      () => {},
+      () => {},
+    );
     expect(requestPermissions).not.toHaveBeenCalled();
     expect(addWatcher).toHaveBeenCalledOnce();
   });
@@ -71,7 +89,7 @@ describe("location notification permission", () => {
     checkPermissions.mockResolvedValue({ display: "granted" });
     addWatcher.mockResolvedValue("watcher");
     const onFix = vi.fn();
-    const stop = await startLocationTracking(onFix);
+    const stop = await startLocationTracking(onFix, () => {});
 
     addWatcher.mock.calls[0][1]({ latitude: 47, longitude: 8, accuracy: 3, time: 1234, altitude: 450 });
     expect(onFix).toHaveBeenCalledWith({ lat: 47, lng: 8, accuracy: 3, time: 1234, alt: 450 });
@@ -82,16 +100,27 @@ describe("location notification permission", () => {
   it.each([
     { accuracy: null, time: 1234 },
     { accuracy: 3, time: null },
-  ])("rejects native fixes with missing accuracy or time", async (fields) => {
+  ])("reports native fixes with missing accuracy or time", async (fields) => {
     checkPermissions.mockResolvedValue({ display: "granted" });
     addWatcher.mockResolvedValue("watcher");
     const onFix = vi.fn();
-    await startLocationTracking(onFix);
+    const onError = vi.fn();
+    await startLocationTracking(onFix, onError);
 
-    expect(() => addWatcher.mock.calls[0][1]({ latitude: 47, longitude: 8, altitude: null, ...fields })).toThrow(
-      "Location fix is missing accuracy or time.",
-    );
+    addWatcher.mock.calls[0][1]({ latitude: 47, longitude: 8, altitude: null, ...fields });
     expect(onFix).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith("Could not read location fix.");
+  });
+
+  it("reports native location errors through the callback", async () => {
+    checkPermissions.mockResolvedValue({ display: "granted" });
+    addWatcher.mockResolvedValue("watcher");
+    const onError = vi.fn();
+    await startLocationTracking(() => {}, onError);
+
+    addWatcher.mock.calls[0][1](undefined, new Error("Location permission denied"));
+
+    expect(onError).toHaveBeenCalledWith("Location unavailable. Check location permissions or services.");
   });
 
   it("uses browser geolocation on the web", async () => {
@@ -101,7 +130,7 @@ describe("location notification permission", () => {
     const clearWatch = vi.fn();
     vi.stubGlobal("navigator", { geolocation: { watchPosition, clearWatch } });
     const onFix = vi.fn();
-    const stop = await startLocationTracking(onFix);
+    const stop = await startLocationTracking(onFix, () => {});
 
     watchPosition.mock.calls[0][0]({
       coords: { latitude: 47, longitude: 8, accuracy: 3, altitude: null },
@@ -111,5 +140,18 @@ describe("location notification permission", () => {
     await stop();
     expect(clearWatch).toHaveBeenCalledWith(42);
     expect(checkPermissions).not.toHaveBeenCalled();
+  });
+
+  it("reports browser geolocation errors through the callback", async () => {
+    getPlatform.mockReturnValue("web");
+    isNativePlatform.mockReturnValue(false);
+    const watchPosition = vi.fn().mockReturnValue(42);
+    vi.stubGlobal("navigator", { geolocation: { watchPosition, clearWatch: vi.fn() } });
+    const onError = vi.fn();
+
+    await startLocationTracking(() => {}, onError);
+    watchPosition.mock.calls[0][1]({ code: 2, message: "Position unavailable" });
+
+    expect(onError).toHaveBeenCalledWith("Location unavailable. Check location permissions or services.");
   });
 });
