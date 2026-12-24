@@ -14,41 +14,7 @@ export interface LocationFix {
 export type StopLocationTracking = () => Promise<void>;
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
-
-const locationErrorMessage = (error: unknown): string => {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = error.code;
-    if (
-      code === 1 ||
-      code === "PERMISSION_DENIED" ||
-      code === "LOCATION_PERMISSION_DENIED" ||
-      code === "NOT_AUTHORIZED"
-    ) {
-      return "Location permission denied. Enable location permission for this app.";
-    }
-    if (code === 2 || code === "POSITION_UNAVAILABLE") {
-      return "Location services unavailable. Enable location services and retry.";
-    }
-    if (code === 3) {
-      return "Waiting for location. Check that location services are enabled.";
-    }
-  }
-  if (typeof GeolocationPositionError !== "undefined" && error instanceof GeolocationPositionError) {
-    if (error.code === 1) {
-      return "Location permission denied. Enable location permission for this app.";
-    }
-    if (error.code === 2) {
-      return "Location services unavailable. Enable location services and retry.";
-    }
-  }
-  if (error instanceof Error) {
-    const message = error.message.toLowerCase();
-    if (message.includes("permission") || message.includes("authorized")) {
-      return "Location permission denied. Enable location permission for this app.";
-    }
-  }
-  return "Location unavailable. Enable location services and retry.";
-};
+const LOCATION_UNAVAILABLE_MESSAGE = "Location unavailable. Check location permissions or services.";
 
 const requestLocationNotificationPermission = async (): Promise<boolean> => {
   if (Capacitor.getPlatform() !== "android") {
@@ -102,18 +68,19 @@ export const startLocationTracking = async (
       },
       (location, error: CallbackError | undefined) => {
         if (error) {
-          onError(locationErrorMessage(error));
+          onError(LOCATION_UNAVAILABLE_MESSAGE);
           return;
         }
         if (location) {
+          let fix: LocationFix;
           try {
-            onFix(toLocationFix(location));
-          } catch (fixError: unknown) {
-            onError(locationErrorMessage(fixError));
+            fix = toLocationFix(location);
+          } catch {
+            onError("Could not read location fix.");
+            return;
           }
-          return;
+          onFix(fix);
         }
-        onError("Waiting for location. Enable location services and retry.");
       },
     );
 
@@ -132,8 +99,8 @@ export const startLocationTracking = async (
         ...(position.coords.altitude === null ? {} : { alt: position.coords.altitude }),
       });
     },
-    (error) => {
-      onError(locationErrorMessage(error));
+    () => {
+      onError(LOCATION_UNAVAILABLE_MESSAGE);
     },
   );
 

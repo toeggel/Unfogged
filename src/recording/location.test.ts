@@ -100,7 +100,7 @@ describe("location notification permission", () => {
   it.each([
     { accuracy: null, time: 1234 },
     { accuracy: 3, time: null },
-  ])("rejects native fixes with missing accuracy or time", async (fields) => {
+  ])("reports native fixes with missing accuracy or time", async (fields) => {
     checkPermissions.mockResolvedValue({ display: "granted" });
     addWatcher.mockResolvedValue("watcher");
     const onFix = vi.fn();
@@ -109,7 +109,7 @@ describe("location notification permission", () => {
 
     addWatcher.mock.calls[0][1]({ latitude: 47, longitude: 8, altitude: null, ...fields });
     expect(onFix).not.toHaveBeenCalled();
-    expect(onError).toHaveBeenCalledWith("Location unavailable. Enable location services and retry.");
+    expect(onError).toHaveBeenCalledWith("Could not read location fix.");
   });
 
   it("reports native location errors through the callback", async () => {
@@ -120,7 +120,7 @@ describe("location notification permission", () => {
 
     addWatcher.mock.calls[0][1](undefined, new Error("Location permission denied"));
 
-    expect(onError).toHaveBeenCalledWith("Location permission denied. Enable location permission for this app.");
+    expect(onError).toHaveBeenCalledWith("Location unavailable. Check location permissions or services.");
   });
 
   it("uses browser geolocation on the web", async () => {
@@ -152,6 +152,6 @@ describe("location notification permission", () => {
     await startLocationTracking(() => {}, onError);
     watchPosition.mock.calls[0][1]({ code: 2, message: "Position unavailable" });
 
-    expect(onError).toHaveBeenCalledWith("Location services unavailable. Enable location services and retry.");
+    expect(onError).toHaveBeenCalledWith("Location unavailable. Check location permissions or services.");
   });
 });

@@ -135,20 +135,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     }
   };
 
-  const shownMessage = message ?? (recording.error ? { text: recording.error, isError: true } : null);
+  const recordingError = recording.error ?? recording.locationError;
+  const shownMessage = message ?? (recordingError ? { text: recordingError, isError: true } : null);
   const dismissMessage = (): void => (message ? setMessage(null) : recording.dismissError());
 
   return (
     <>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        {recording.isRecording && recordingRoute && (
-          <RecordingStatus
-            route={recordingRoute}
-            locationStatus={recording.locationStatus}
-            locationError={recording.locationError}
-            onRetryLocation={() => void recording.retryLocation()}
-          />
-        )}
+        {recording.isRecording && recordingRoute && <RecordingStatus route={recordingRoute} />}
         {shownMessage && (
           <div
             className={`pointer-events-auto flex min-w-0 max-w-sm items-center gap-1 rounded-xl border bg-surface py-1 pr-1 pl-4 text-sm shadow-lg ${
