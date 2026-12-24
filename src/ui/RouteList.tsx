@@ -13,6 +13,9 @@ interface BackupFilePlugin {
 
 const BackupFile = registerPlugin<BackupFilePlugin>("BackupFile");
 
+const PANEL_BUTTON =
+  "min-h-11 rounded-lg px-2 focus-visible:-outline-offset-3 enabled:hover:bg-surface-hover enabled:active:bg-outline/40 disabled:opacity-50";
+
 interface RouteListProps {
   onClose: () => void;
   onMessage: (message: { text: string; isError: boolean } | null) => void;
@@ -144,7 +147,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         <h1 id="route-list-title" className="text-lg font-semibold">
           Routes
         </h1>
-        <button type="button" className="min-h-11 px-3 font-medium" onClick={onClose} autoFocus>
+        <button type="button" className={`${PANEL_BUTTON} px-3 font-medium`} onClick={onClose} autoFocus>
           Close
         </button>
       </header>
@@ -161,7 +164,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
               >
                 <button
                   type="button"
-                  className={`min-h-16 min-w-0 flex-1 px-4 py-3 text-left disabled:opacity-50 ${route.id === selectedRouteId ? "focus-visible:-outline-offset-3 focus-visible:outline-on-accent" : "hover:bg-surface-hover"}`}
+                  className={`min-h-16 min-w-0 flex-1 px-4 py-3 text-left focus-visible:-outline-offset-3 disabled:opacity-50 ${route.id === selectedRouteId ? "enabled:hover:bg-on-accent/10 enabled:active:bg-on-accent/20 focus-visible:outline-on-accent" : "enabled:hover:bg-surface-hover enabled:active:bg-outline/40"}`}
                   disabled={route.segments.every((segment) => segment.length === 0)}
                   aria-pressed={route.id === selectedRouteId}
                   onClick={() => handleSelect(route)}
@@ -176,13 +179,13 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
                 </button>
                 <button
                   type="button"
-                  className={`flex min-h-11 shrink-0 items-center px-4 ${route.id === selectedRouteId ? "text-on-accent focus-visible:-outline-offset-3 focus-visible:outline-on-accent" : "text-danger hover:bg-surface-hover"}`}
+                  className={`flex min-h-11 w-13 shrink-0 items-center justify-center self-stretch focus-visible:-outline-offset-3 ${route.id === selectedRouteId ? "text-on-accent hover:bg-on-accent/10 active:bg-on-accent/20 focus-visible:outline-on-accent" : "text-danger hover:bg-surface-hover active:bg-outline/40"}`}
                   aria-label={`Delete ${route.name}`}
                   onClick={() => handleDelete(route)}
                 >
                   <svg
                     viewBox="0 0 24 24"
-                    className="size-5"
+                    className="size-6"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth={2}
@@ -198,24 +201,19 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
           })}
         </ul>
       )}
-      <footer className="mt-auto flex shrink-0 items-center justify-between border-t border-outline px-2 pb-[env(safe-area-inset-bottom)]">
+      <footer className="mt-auto flex shrink-0 items-center justify-between border-t border-outline px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]">
         <button
           type="button"
-          className="min-h-11 px-2 text-sm text-danger disabled:opacity-50"
+          className={`${PANEL_BUTTON} text-sm text-danger`}
           disabled={routes.length === 0}
           onClick={() => handleDelete(null)}
         >
           Delete all
         </button>
-        <button
-          type="button"
-          className="min-h-11 px-2 text-sm disabled:opacity-50"
-          disabled={isBackingUp}
-          onClick={handleBackup}
-        >
+        <button type="button" className={`${PANEL_BUTTON} text-sm`} disabled={isBackingUp} onClick={handleBackup}>
           Backup
         </button>
-        <button type="button" className="min-h-11 px-2 text-sm" onClick={() => fileInputRef.current?.click()}>
+        <button type="button" className={`${PANEL_BUTTON} text-sm`} onClick={() => fileInputRef.current?.click()}>
           Restore
         </button>
         <input

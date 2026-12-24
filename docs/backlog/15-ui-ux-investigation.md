@@ -45,11 +45,12 @@ while on phone it becomes a full-width bottom sheet.
 
 3. **Polish: control sizes are mixed.**
    The map toolbar uses 48 px round actions and a 56 px record button. The route-panel close and footer controls are
-   44 px high or 45 px high, while route rows are 64 px high and delete-all text is visually small.
+   44 px high, while short route rows are about 68 px high and delete-all text is visually small.
    This is coherent enough for touch, but not a clearly established control-size system.
    Evidence: 390 x 844 route-panel measurements: close 64 x 44 px, footer 388 x 45 px.
-   Next step: choose 48 px as the baseline touch target and 56 px for the primary record action, then apply that
-   consistently to panel actions without enlarging route rows unnecessarily.
+   Follow-up inspection found the main issue is fit, not a universal target size: toast dismiss has square hover
+   corners inside a rounded toast, and route delete is a 52 x 44 px block shorter than the route row.
+   Keep 44 px minimum targets and the existing 48/56 px floating map controls. See the implementation plan below.
 
 4. **Polish: the route-list panel can use stronger state and empty-state hierarchy.**
    The panel's 50% height and "No routes yet" text work, but the empty state has no small explanatory action and
@@ -76,3 +77,55 @@ The existing `surface`, `surface-hover`, `outline`, `accent`, `danger`, `success
 `on-accent` tokens already cover hover, selection and focus needs. Ticket 13's dark-theme work should therefore share
 the same palette and not introduce button-specific colors. New fixes should stay in Tailwind utilities plus the existing
 global focus rule, and avoid a component library or custom interaction framework.
+
+## Implementation plan
+
+Keep the current layout and behavior; make the existing buttons fit their surroundings rather than applying one
+universal button shape or size.
+
+1. **Toast dismiss** in [Toolbar.tsx](../../src/ui/Toolbar.tsx)
+   - Use a fixed 44 x 44 px, non-shrinking, flex-centered target with 8 px corners.
+   - Replace the text glyph with a centered 20 px stroke cross using the existing SVG conventions.
+   - Keep the current toast padding, 12 px outer corners, severity colors and dismiss label.
+   - Let long messages wrap without squeezing the button or overflowing the viewport.
+   - Preserve error persistence and the existing success timeout.
+
+2. **Route delete** in [RouteList.tsx](../../src/ui/RouteList.tsx)
+   - Use a full-height rectangular action on the right, at least 44 px wide, with a centered 24 px trash icon.
+   - Keep route selection and delete as separate buttons, with no overlapping hit areas.
+   - Match the row height even when the route name wraps.
+   - Preserve selected-row text contrast, its inset focus outline and the delete confirmation.
+
+3. **Panel actions and interaction feedback**
+   - Keep Close, Delete all, Backup and Restore as text buttons with a minimum 44 px height.
+     Use 8 px corners and horizontal padding, not circles or full-width bars.
+   - Add small vertical/footer spacing so highlighted buttons do not touch the panel border.
+     Preserve the safe-area inset and let the existing flex layout distribute actions.
+   - Use `surface-hover` for enabled neutral hover feedback and a distinct held-down `active` state.
+   - On selected rows, use a subtle `on-accent` overlay instead of a dark-surface hover block.
+     Preserve the orange selection and dark text during hover and press.
+   - Retain the map buttons' circular 48/56 px shapes. Improve neutral hover and add transient press
+     feedback without replacing the route-line toggle fill or recording ring.
+   - Disabled controls must not gain hover/active feedback. Keep existing focus-visible outlines.
+     Ordinary action buttons do not need `aria-pressed`; retain it only for existing toggle states.
+
+4. **Keep the implementation local**
+   - Edit the two existing UI files using Tailwind and existing color tokens.
+   - Reuse the current icon wrapper where it helps; no generic Button component, variants API or new dependency.
+   - Do not change the panel's half-height layout, route-row selection area, empty-state copy, attribution,
+     backup/import logic or recording behavior.
+
+## Implementation acceptance and validation
+
+- Inspect 320 x 844, 390 x 844 and 1280 x 900 with short and multiline toasts, short and wrapping route names,
+  selected/unselected rows, and empty/populated lists.
+- Measure toast dismiss as 44 x 44 px and route delete as at least 44 px wide and full row height; verify centered
+  20 px and 24 px icons respectively, no overlapping targets, and no horizontal overflow.
+- Check mouse hover and held press visually: shapes stay inside their containers; selection remains clear.
+- Check Tab/Shift+Tab and Enter/Space: visible unclipped focus, expected action, no accidental route selection
+  when deleting. Confirm Escape still closes the panel and canceling deletion keeps the route.
+- Check disabled controls, message dismissal, success timeout, toggle state and recording visuals are unchanged.
+- On Android, tap dismiss/delete and scroll long route names; verify comfortable targets and safe-area spacing.
+  Browser emulation alone does not establish this.
+- Capture before/after toast and route-row screenshots, review the diff, and run `npm run check`.
+  No new unit tests for styling-only UI glue.
