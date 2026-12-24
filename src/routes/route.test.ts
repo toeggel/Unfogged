@@ -1,8 +1,34 @@
 import { describe, expect, it } from "vitest";
 
-import { fingerprint, routeLength, visitTime, type Route, type RoutePoint } from "./route";
+import { finishRoute, fingerprint, routeLength, visitTime, type Route, type RoutePoint } from "./route";
 
 const segment: RoutePoint[] = [{ lat: 47.1234567, lng: 8.1234567, time: 1000, alt: 500 }];
+
+describe("finishRoute", () => {
+  it("drops single-point segments and keys the route by its fingerprint", () => {
+    const walked = [
+      { lat: 47.1, lng: 8.1, time: 1000 },
+      { lat: 47.2, lng: 8.2, time: 2000 },
+    ];
+    const route: Route = {
+      id: "random",
+      name: "Walk",
+      source: "recorded",
+      segments: [walked, [{ lat: 48, lng: 9, time: 3000 }]],
+      startedAt: 500,
+      recording: true,
+    };
+
+    expect(finishRoute(route, 4000)).toEqual({
+      ...route,
+      id: fingerprint([walked]),
+      segments: [walked],
+      endedAt: 4000,
+      recording: false,
+    });
+    expect(finishRoute({ ...route, segments: [[walked[0]], [walked[1]]] }, 4000)).toBeNull();
+  });
+});
 
 describe("visitTime", () => {
   it("uses endedAt, then startedAt, then undefined", () => {

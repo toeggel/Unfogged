@@ -20,6 +20,13 @@ export const useRoutes = (): Route[] => useLiveQuery(() => db.routes.toArray(), 
 
 export const putRoute = async (route: Route): Promise<string> => db.routes.put(route);
 
+export const replaceRoute = async (oldId: string, route: Route): Promise<void> => {
+  await db.transaction("rw", db.routes, async () => {
+    await db.routes.delete(oldId);
+    await db.routes.put(route);
+  });
+};
+
 export const addMissingRoutes = async (routes: Route[]): Promise<number> => {
   if (routes.length === 0) {
     return 0;

@@ -44,11 +44,11 @@ src/
   fog/        canvas fog layer, age → opacity
   routes/     route model, GPX parsing
   recording/  location wrapper, GPS filter, recording hook
-  storage/    Dexie db, backup
+  storage/    Dexie db, GPX files
   ui/         toolbar, panels
 ```
 
-Keep pure logic (GPX, filter, age, backup) in plain functions with Vitest tests. Don't write tests for UI glue.
+Keep pure logic (GPX, filter, age) in plain functions with Vitest tests. Don't write tests for UI glue.
 
 ## Conventions
 

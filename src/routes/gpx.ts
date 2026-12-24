@@ -59,12 +59,13 @@ export const parseGpx = (xml: string, fileName: string): Route[] => {
 
       const validTimes = segments.flat().flatMap((point) => (point.time === undefined ? [] : [point.time]));
       const routeName = getDirectChildText(track, "name") ?? getFileNameWithoutExtension(fileName);
+      const source: Route["source"] = getDirectChildText(track, "type") === "recorded" ? "recorded" : "imported";
 
       return [
         {
           id: fingerprint(segments),
           name: routeName,
-          source: "imported" as const,
+          source,
           segments,
           startedAt: validTimes.length > 0 ? Math.min(...validTimes) : undefined,
           endedAt: validTimes.length > 0 ? Math.max(...validTimes) : undefined,
@@ -72,4 +73,26 @@ export const parseGpx = (xml: string, fileName: string): Route[] => {
       ];
     })
     .flat();
+};
+
+const escapeXml = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const toTrackPoint = (point: RoutePoint): string => {
+  const elevation = point.alt === undefined ? "" : `<ele>${point.alt}</ele>`;
+  const time = point.time === undefined ? "" : `<time>${new Date(point.time).toISOString()}</time>`;
+  return `<trkpt lat="${point.lat}" lon="${point.lng}">${elevation}${time}</trkpt>`;
+};
+
+export const toGpx = (routes: Route[]): string => {
+  const tracks = routes.map((route) => {
+    const segments = route.segments.map((segment) => `<trkseg>\n${segment.map(toTrackPoint).join("\n")}\n</trkseg>`);
+    return `<trk><name>${escapeXml(route.name)}</name><type>${route.source}</type>\n${segments.join("\n")}\n</trk>`;
+  });
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Unfogged" xmlns="http://www.topografix.com/GPX/1/1">
+${tracks.join("\n")}
+</gpx>
+`;
 };

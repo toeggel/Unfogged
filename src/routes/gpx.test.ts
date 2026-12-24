@@ -2,7 +2,42 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseGpx } from "./gpx";
+import { parseGpx, toGpx } from "./gpx";
+import { fingerprint, type Route } from "./route";
+
+describe("toGpx", () => {
+  it("round-trips routes through parseGpx with the same ids", () => {
+    const recordedSegments = [
+      [
+        { lat: 47.1234567, lng: 8.1234567, time: 1_766_000_000_123, alt: 512.4 },
+        { lat: 47.1244567, lng: 8.1244567, time: 1_766_000_005_456, alt: 513 },
+      ],
+      [
+        { lat: 47.2, lng: 8.2, time: 1_766_000_100_000 },
+        { lat: 47.3, lng: 8.3, time: 1_766_000_200_000 },
+      ],
+    ];
+    const importedSegments = [
+      [
+        { lat: 48, lng: 9 },
+        { lat: 48.1, lng: 9.1 },
+      ],
+    ];
+    const routes: Route[] = [
+      {
+        id: fingerprint(recordedSegments),
+        name: `Walk & "talk" <home>`,
+        source: "recorded",
+        segments: recordedSegments,
+        startedAt: 1_766_000_000_123,
+        endedAt: 1_766_000_200_000,
+      },
+      { id: fingerprint(importedSegments), name: "Old trip", source: "imported", segments: importedSegments },
+    ];
+
+    expect(parseGpx(toGpx(routes), "export.gpx")).toEqual(routes);
+  });
+});
 
 describe("parseGpx", () => {
   it("parses multiple tracks and segments", () => {

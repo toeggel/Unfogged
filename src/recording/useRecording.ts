@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { deleteRoute, db, putRoute } from "../storage/db";
-import { type Route, type RoutePoint } from "../routes/route";
+import { deleteRoute, db, putRoute, replaceRoute } from "../storage/db";
+import { writeRecordedRouteFile } from "../storage/gpx-files";
+import { finishRoute, type Route, type RoutePoint } from "../routes/route";
 import { acceptFix } from "./filter";
 import { startLocationTracking, type LocationFix, type StopLocationTracking } from "./location";
 
@@ -17,6 +18,19 @@ export interface RecordingState {
 }
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : "Unknown error");
+
+const fileErrorMessage = (error: unknown): string =>
+  `Route saved in the app, but the GPX file could not be written: ${errorMessage(error)}`;
+
+const finishRecording = async (route: Route, endedAt: number | undefined): Promise<Route | null> => {
+  const finishedRoute = finishRoute(route, endedAt);
+  if (finishedRoute === null) {
+    await deleteRoute(route.id);
+  } else {
+    await replaceRoute(route.id, finishedRoute);
+  }
+  return finishedRoute;
+};
 
 const lastRoutePoint = (route: Route): RoutePoint | null => {
   for (let segmentIndex = route.segments.length - 1; segmentIndex >= 0; segmentIndex -= 1) {
@@ -46,17 +60,14 @@ export const useRecording = (): RecordingState => {
     const recoverInterruptedRecordings = async (): Promise<void> => {
       const routes = await db.routes.filter((route) => route.recording === true).toArray();
       for (const route of routes) {
-        const lastPoint = lastRoutePoint(route);
-        if (lastPoint === null) {
-          await deleteRoute(route.id);
-          continue;
+        const finishedRoute = await finishRecording(route, lastRoutePoint(route)?.time ?? route.startedAt);
+        if (finishedRoute !== null) {
+          await writeRecordedRouteFile(finishedRoute).catch((fileError: unknown) => {
+            if (mounted) {
+              setError(fileErrorMessage(fileError));
+            }
+          });
         }
-
-        await putRoute({
-          ...route,
-          endedAt: lastPoint.time ?? route.startedAt,
-          recording: false,
-        });
       }
     };
 
@@ -198,10 +209,11 @@ export const useRecording = (): RecordingState => {
     setLocationError(null);
 
     try {
-      if (route.segments.reduce((count, segment) => count + segment.length, 0) < 2) {
-        await deleteRoute(route.id);
-      } else {
-        await putRoute({ ...route, endedAt: Date.now(), recording: false });
+      const finishedRoute = await finishRecording(route, Date.now());
+      if (finishedRoute !== null) {
+        await writeRecordedRouteFile(finishedRoute).catch((fileError: unknown) =>
+          setError(fileErrorMessage(fileError)),
+        );
       }
     } catch (saveError: unknown) {
       setError(`Could not save the stopped recording: ${errorMessage(saveError)}`);
