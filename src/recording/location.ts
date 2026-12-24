@@ -15,6 +15,41 @@ export type StopLocationTracking = () => Promise<void>;
 
 const BackgroundGeolocation = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
 
+const locationErrorMessage = (error: unknown): string => {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = error.code;
+    if (
+      code === 1 ||
+      code === "PERMISSION_DENIED" ||
+      code === "LOCATION_PERMISSION_DENIED" ||
+      code === "NOT_AUTHORIZED"
+    ) {
+      return "Location permission denied. Enable location permission for this app.";
+    }
+    if (code === 2 || code === "POSITION_UNAVAILABLE") {
+      return "Location services unavailable. Enable location services and retry.";
+    }
+    if (code === 3) {
+      return "Waiting for location. Check that location services are enabled.";
+    }
+  }
+  if (typeof GeolocationPositionError !== "undefined" && error instanceof GeolocationPositionError) {
+    if (error.code === 1) {
+      return "Location permission denied. Enable location permission for this app.";
+    }
+    if (error.code === 2) {
+      return "Location services unavailable. Enable location services and retry.";
+    }
+  }
+  if (error instanceof Error) {
+    const message = error.message.toLowerCase();
+    if (message.includes("permission") || message.includes("authorized")) {
+      return "Location permission denied. Enable location permission for this app.";
+    }
+  }
+  return "Location unavailable. Enable location services and retry.";
+};
+
 const requestLocationNotificationPermission = async (): Promise<boolean> => {
   if (Capacitor.getPlatform() !== "android") {
     return true;
@@ -49,7 +84,10 @@ const toLocationFix = (location: Location): LocationFix => {
   };
 };
 
-export const startLocationTracking = async (onFix: (fix: LocationFix) => void): Promise<StopLocationTracking> => {
+export const startLocationTracking = async (
+  onFix: (fix: LocationFix) => void,
+  onError: (message: string) => void,
+): Promise<StopLocationTracking> => {
   if (Capacitor.isNativePlatform()) {
     if (!(await requestLocationNotificationPermission())) {
       throw new Error("Enable notifications for this app in Android settings before recording.");
@@ -64,11 +102,18 @@ export const startLocationTracking = async (onFix: (fix: LocationFix) => void): 
       },
       (location, error: CallbackError | undefined) => {
         if (error) {
-          throw error;
+          onError(locationErrorMessage(error));
+          return;
         }
         if (location) {
-          onFix(toLocationFix(location));
+          try {
+            onFix(toLocationFix(location));
+          } catch (fixError: unknown) {
+            onError(locationErrorMessage(fixError));
+          }
+          return;
         }
+        onError("Waiting for location. Enable location services and retry.");
       },
     );
 
@@ -88,7 +133,7 @@ export const startLocationTracking = async (onFix: (fix: LocationFix) => void): 
       });
     },
     (error) => {
-      throw error;
+      onError(locationErrorMessage(error));
     },
   );
 

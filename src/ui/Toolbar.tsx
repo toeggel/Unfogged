@@ -141,7 +141,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   return (
     <>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        {recording.isRecording && recordingRoute && <RecordingStatus route={recordingRoute} />}
+        {recording.isRecording && recordingRoute && (
+          <RecordingStatus
+            route={recordingRoute}
+            locationStatus={recording.locationStatus}
+            locationError={recording.locationError}
+            onRetryLocation={() => void recording.retryLocation()}
+          />
+        )}
         {shownMessage && (
           <div
             className={`pointer-events-auto flex min-w-0 max-w-sm items-center gap-1 rounded-xl border bg-surface py-1 pr-1 pl-4 text-sm shadow-lg ${

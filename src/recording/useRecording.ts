@@ -10,10 +10,15 @@ export interface RecordingState {
   isRecording: boolean;
   isBusy: boolean;
   error: string | null;
+  locationStatus: LocationStatus;
+  locationError: string | null;
   startRecording: () => Promise<void>;
   stopRecording: () => Promise<void>;
+  retryLocation: () => Promise<void>;
   dismissError: () => void;
 }
+
+export type LocationStatus = "waiting" | "receiving" | "unavailable";
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : "Unknown error");
 
@@ -32,7 +37,10 @@ export const useRecording = (): RecordingState => {
   const [isRecording, setIsRecording] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
+  const [isRetryingLocation, setIsRetryingLocation] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>("waiting");
+  const [locationError, setLocationError] = useState<string | null>(null);
   const routeRef = useRef<Route | null>(null);
   const stopTrackingRef = useRef<StopLocationTracking | null>(null);
   const acceptFixesRef = useRef(false);
@@ -75,7 +83,14 @@ export const useRecording = (): RecordingState => {
     };
   }, []);
 
+  const handleLocationError = useCallback((message: string): void => {
+    setLocationStatus("unavailable");
+    setLocationError(message);
+  }, []);
+
   const handleFix = useCallback((fix: LocationFix): void => {
+    setLocationStatus("receiving");
+    setLocationError(null);
     const route = routeRef.current;
     if (!acceptFixesRef.current || route === null) {
       return;
@@ -136,8 +151,10 @@ export const useRecording = (): RecordingState => {
 
       routeRef.current = route;
       acceptFixesRef.current = true;
+      setLocationStatus("waiting");
+      setLocationError(null);
       try {
-        stopTrackingRef.current = await startLocationTracking(handleFix);
+        stopTrackingRef.current = await startLocationTracking(handleFix, handleLocationError);
         setIsRecording(true);
       } catch (startError: unknown) {
         acceptFixesRef.current = false;
@@ -156,12 +173,44 @@ export const useRecording = (): RecordingState => {
     } finally {
       setIsStarting(false);
     }
-  }, [handleFix, isReady, isRecording, isStarting]);
+  }, [handleFix, handleLocationError, isReady, isRecording, isStarting]);
+
+  const retryLocation = useCallback(async (): Promise<void> => {
+    if (!isRecording || isRetryingLocation) {
+      return;
+    }
+
+    const stopTracking = stopTrackingRef.current;
+    setIsRetryingLocation(true);
+    setLocationStatus("waiting");
+    setLocationError(null);
+
+    if (stopTracking !== null) {
+      try {
+        await stopTracking();
+      } catch (stopError: unknown) {
+        setLocationStatus("unavailable");
+        setLocationError(`Could not retry location: ${errorMessage(stopError)}`);
+        setIsRetryingLocation(false);
+        return;
+      }
+    }
+
+    stopTrackingRef.current = null;
+    try {
+      stopTrackingRef.current = await startLocationTracking(handleFix, handleLocationError);
+    } catch (startError: unknown) {
+      setLocationStatus("unavailable");
+      setLocationError(`Could not retry location: ${errorMessage(startError)}`);
+    } finally {
+      setIsRetryingLocation(false);
+    }
+  }, [handleFix, handleLocationError, isRecording, isRetryingLocation]);
 
   const stopRecording = useCallback(async (): Promise<void> => {
     const stopTracking = stopTrackingRef.current;
     const route = routeRef.current;
-    if (!isRecording || stopTracking === null || route === null || isStopping) {
+    if (!isRecording || route === null || isStopping) {
       return;
     }
 
@@ -169,19 +218,23 @@ export const useRecording = (): RecordingState => {
     setIsStopping(true);
     acceptFixesRef.current = false;
 
-    try {
-      await stopTracking();
-    } catch (stopError: unknown) {
-      acceptFixesRef.current = true;
-      setError(`Could not stop recording: ${errorMessage(stopError)}`);
-      setIsStopping(false);
-      return;
+    if (stopTracking !== null) {
+      try {
+        await stopTracking();
+      } catch (stopError: unknown) {
+        acceptFixesRef.current = true;
+        setError(`Could not stop recording: ${errorMessage(stopError)}`);
+        setIsStopping(false);
+        return;
+      }
     }
 
     stopTrackingRef.current = null;
     await pendingSaveRef.current;
     routeRef.current = null;
     setIsRecording(false);
+    setLocationStatus("waiting");
+    setLocationError(null);
 
     try {
       if (route.segments.reduce((count, segment) => count + segment.length, 0) < 2) {
@@ -201,10 +254,13 @@ export const useRecording = (): RecordingState => {
   return {
     isReady,
     isRecording,
-    isBusy: isStarting || isStopping,
+    isBusy: isStarting || isStopping || isRetryingLocation,
     error,
+    locationStatus,
+    locationError,
     startRecording,
     stopRecording,
+    retryLocation,
     dismissError,
   };
 };
