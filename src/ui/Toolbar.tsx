@@ -136,8 +136,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   };
 
   const recordingError = recording.error ?? recording.locationError;
-  const shownMessage = message ?? (recordingError ? { text: recordingError, isError: true } : null);
-  const dismissMessage = (): void => (message ? setMessage(null) : recording.dismissError());
+  const shownMessage = recordingError ? { text: recordingError, isError: true } : message;
+  const dismissMessage = (): void => (recordingError ? recording.dismissError() : setMessage(null));
 
   return (
     <>

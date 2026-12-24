@@ -78,6 +78,9 @@ export const useRecording = (): RecordingState => {
   }, []);
 
   const handleLocationError = useCallback((message: string): void => {
+    if (!acceptFixesRef.current) {
+      return;
+    }
     setLocationError(message);
   }, []);
 
