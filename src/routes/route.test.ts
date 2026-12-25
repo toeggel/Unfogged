@@ -57,6 +57,7 @@ describe("getLastRoutePoint", () => {
 
     expect(getLastRoutePoint(undefined)).toBeNull();
     expect(getLastRoutePoint(route([[], [{ lat: 1, lng: 2 }]]))).toEqual({ lat: 1, lng: 2 });
+    expect(getLastRoutePoint(route([[{ lat: 3, lng: 4 }], [{ lat: 1, lng: 2 }], []]))).toEqual({ lat: 1, lng: 2 });
     expect(getLastRoutePoint(route([[]]))).toBeNull();
   });
 });

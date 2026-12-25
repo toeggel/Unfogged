@@ -1,5 +1,7 @@
 import { fingerprint, type Route, type RoutePoint } from "./route";
 
+const UNFOGGED_NAMESPACE = "urn:unfogged:gpx:1";
+
 const getDirectChildText = (element: Element, tagName: string): string | undefined => {
   const child = Array.from(element.children).find((candidate) => candidate.tagName === tagName);
   const text = child?.textContent?.trim();
@@ -7,6 +9,31 @@ const getDirectChildText = (element: Element, tagName: string): string | undefin
 };
 
 const getFileNameWithoutExtension = (fileName: string): string => fileName.replace(/\.[^./\\]+$/, "");
+
+const getRouteTimes = (track: Element): { startedAt?: number; endedAt?: number } | undefined => {
+  const extensions = Array.from(track.children).find(
+    (child) => child.localName === "extensions" && child.namespaceURI === track.namespaceURI,
+  );
+  const times = Array.from(extensions?.children ?? []).find(
+    (child) => child.localName === "times" && child.namespaceURI === UNFOGGED_NAMESPACE,
+  );
+  if (times === undefined) {
+    return undefined;
+  }
+
+  const readTime = (name: string): number | undefined => {
+    const text = times.getAttribute(name);
+    if (text === null) {
+      return undefined;
+    }
+    const time = Number(text);
+    if (text.trim() === "" || !Number.isFinite(new Date(time).getTime())) {
+      throw new Error("Invalid route time in GPX.");
+    }
+    return time;
+  };
+  return { startedAt: readTime("startedAt"), endedAt: readTime("endedAt") };
+};
 
 export const parseGpx = (xml: string, fileName: string): Route[] => {
   const document = new DOMParser().parseFromString(xml, "application/xml");
@@ -60,6 +87,10 @@ export const parseGpx = (xml: string, fileName: string): Route[] => {
       const validTimes = segments.flat().flatMap((point) => (point.time === undefined ? [] : [point.time]));
       const routeName = getDirectChildText(track, "name") ?? getFileNameWithoutExtension(fileName);
       const source: Route["source"] = getDirectChildText(track, "type") === "recorded" ? "recorded" : "imported";
+      const routeTimes = getRouteTimes(track) ?? {
+        startedAt: validTimes.length > 0 ? Math.min(...validTimes) : undefined,
+        endedAt: validTimes.length > 0 ? Math.max(...validTimes) : undefined,
+      };
 
       return [
         {
@@ -67,8 +98,8 @@ export const parseGpx = (xml: string, fileName: string): Route[] => {
           name: routeName,
           source,
           segments,
-          startedAt: validTimes.length > 0 ? Math.min(...validTimes) : undefined,
-          endedAt: validTimes.length > 0 ? Math.max(...validTimes) : undefined,
+          startedAt: routeTimes.startedAt,
+          endedAt: routeTimes.endedAt,
         },
       ];
     })
@@ -84,14 +115,26 @@ const toTrackPoint = (point: RoutePoint): string => {
   return `<trkpt lat="${point.lat}" lon="${point.lng}">${elevation}${time}</trkpt>`;
 };
 
+const routeTimeAttribute = (name: string, time: number | undefined): string => {
+  if (time === undefined) {
+    return "";
+  }
+  if (!Number.isFinite(new Date(time).getTime())) {
+    throw new Error("Invalid route time in GPX.");
+  }
+  return ` ${name}="${time}"`;
+};
+
 export const toGpx = (routes: Route[]): string => {
   const tracks = routes.map((route) => {
     const segments = route.segments.map((segment) => `<trkseg>\n${segment.map(toTrackPoint).join("\n")}\n</trkseg>`);
-    return `<trk><name>${escapeXml(route.name)}</name><type>${route.source}</type>\n${segments.join("\n")}\n</trk>`;
+    const startedAt = routeTimeAttribute("startedAt", route.startedAt);
+    const endedAt = routeTimeAttribute("endedAt", route.endedAt);
+    return `<trk><name>${escapeXml(route.name)}</name><type>${route.source}</type><extensions><unfogged:times${startedAt}${endedAt}/></extensions>\n${segments.join("\n")}\n</trk>`;
   });
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Unfogged" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="Unfogged" xmlns="http://www.topografix.com/GPX/1/1" xmlns:unfogged="${UNFOGGED_NAMESPACE}">
 ${tracks.join("\n")}
 </gpx>
 `;

@@ -22,8 +22,11 @@ export const putRoute = async (route: Route): Promise<string> => db.routes.put(r
 
 export const replaceRoute = async (oldId: string, route: Route): Promise<void> => {
   await db.transaction("rw", db.routes, async () => {
+    const existing = await db.routes.get(route.id);
     await db.routes.delete(oldId);
-    await db.routes.put(route);
+    if (existing === undefined || oldId === route.id) {
+      await db.routes.put(route);
+    }
   });
 };
 

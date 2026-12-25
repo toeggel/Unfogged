@@ -14,13 +14,21 @@ interface RouteListProps {
   onMessage: (message: { text: string; isError: boolean } | null) => void;
   onSelect: (route: Route) => void;
   selectedRouteId: string | undefined;
+  recordingInProgress: boolean;
 }
 
-export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSelect, selectedRouteId }) => {
+export const RouteList: React.FC<RouteListProps> = ({
+  onClose,
+  onMessage,
+  onSelect,
+  selectedRouteId,
+  recordingInProgress,
+}) => {
   const map = useMap();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const routes = useRoutes();
+  const hasRecording = recordingInProgress || routes.some((route) => route.recording === true);
   const sortedRoutes = useMemo(
     () => [...routes].sort((first, second) => (visitTime(second) ?? -Infinity) - (visitTime(first) ?? -Infinity)),
     [routes],
@@ -135,7 +143,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
                   type="button"
                   className={`flex min-h-11 w-13 shrink-0 items-center justify-center self-stretch focus-visible:-outline-offset-3 disabled:opacity-50 ${route.id === selectedRouteId ? "text-on-accent enabled:hover:bg-on-accent/10 enabled:active:bg-on-accent/20 focus-visible:outline-on-accent" : "enabled:hover:bg-surface-hover enabled:active:bg-outline/40"}`}
                   aria-label={`Export ${route.name}`}
-                  disabled={isExporting}
+                  disabled={isExporting || route.recording === true}
                   onClick={() => handleExport(`${route.name.replace(/[\\/:*?"<>|]+/g, "-")}.gpx`, [route])}
                 >
                   <svg
@@ -175,6 +183,9 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
           })}
         </ul>
       )}
+      {hasRecording && (
+        <p className="px-4 pt-2 text-sm text-muted">Stop recording before exporting it or all routes.</p>
+      )}
       <footer className="mt-auto flex shrink-0 items-center justify-between border-t border-outline px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]">
         <button
           type="button"
@@ -187,7 +198,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         <button
           type="button"
           className={`${PANEL_BUTTON} text-sm`}
-          disabled={routes.length === 0 || isExporting}
+          disabled={routes.length === 0 || isExporting || hasRecording}
           onClick={() => handleExport(`unfogged-${new Date().toISOString().slice(0, 10)}.gpx`, routes)}
         >
           Export GPX

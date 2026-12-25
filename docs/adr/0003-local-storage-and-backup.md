@@ -7,7 +7,7 @@ Status: Accepted · 2026-12-16
 - IndexedDB via Dexie, one record per route with its segments inline.
 - The UI reads routes through Dexie live queries; the database is the only source of truth.
 - Imported and recorded routes use a content fingerprint as id, so re-importing is a no-op. A recording keeps a random id until it stops; then it gets its fingerprint and single-point segments are dropped, as GPX import does.
-- Backup is one GPX file with one track per route (name and `recorded`/`imported` type in standard GPX fields). Restore is the normal GPX import, which adds routes whose id doesn't exist yet.
+- Backup is one GPX file with one track per route (name and `recorded`/`imported` type in standard GPX fields). An Unfogged extension preserves the route's start and end times; ordinary GPX uses point times. Restore is the normal GPX import, which adds routes whose id doesn't exist yet. Stop recording before exporting it or all routes.
 - On Android, every stopped recording is also written to `Documents/Unfogged/` as a GPX file. Deleting a route in the app keeps its file.
 
 ## Consequences

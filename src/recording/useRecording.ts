@@ -15,6 +15,7 @@ export interface RecordingState {
   startRecording: () => Promise<void>;
   stopRecording: () => Promise<void>;
   dismissError: () => void;
+  dismissLocationError: () => void;
 }
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : "Unknown error");
@@ -212,10 +213,8 @@ export const useRecording = (): RecordingState => {
     }
   }, [isRecording, isStopping]);
 
-  const dismissError = useCallback((): void => {
-    setError(null);
-    setLocationError(null);
-  }, []);
+  const dismissError = useCallback((): void => setError(null), []);
+  const dismissLocationError = useCallback((): void => setLocationError(null), []);
 
   return {
     isReady,
@@ -226,5 +225,6 @@ export const useRecording = (): RecordingState => {
     startRecording,
     stopRecording,
     dismissError,
+    dismissLocationError,
   };
 };

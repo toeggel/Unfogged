@@ -137,7 +137,15 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
   const recordingError = recording.error ?? recording.locationError;
   const shownMessage = recordingError ? { text: recordingError, isError: true } : message;
-  const dismissMessage = (): void => (recordingError ? recording.dismissError() : setMessage(null));
+  const dismissMessage = (): void => {
+    if (recording.error) {
+      recording.dismissError();
+    } else if (recording.locationError) {
+      recording.dismissLocationError();
+    } else {
+      setMessage(null);
+    }
+  };
 
   return (
     <>
@@ -255,6 +263,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           onMessage={setMessage}
           onSelect={onSelectRoute}
           selectedRouteId={selectedRoute?.id}
+          recordingInProgress={recording.isRecording || recording.isBusy}
         />
       )}
       <input ref={fileInput} className="hidden" type="file" multiple onChange={handleImport} />

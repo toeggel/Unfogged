@@ -31,7 +31,7 @@ const requestLocationNotificationPermission = async (): Promise<boolean> => {
   return (await LocalNotifications.requestPermissions()).display === "granted";
 };
 
-const toLocationFix = (location: Location): LocationFix => {
+const toLocationFix = (location: Location): LocationFix | null => {
   if (
     typeof location.accuracy !== "number" ||
     !Number.isFinite(location.accuracy) ||
@@ -39,7 +39,7 @@ const toLocationFix = (location: Location): LocationFix => {
     typeof location.time !== "number" ||
     !Number.isFinite(location.time)
   ) {
-    throw new Error("Location fix is missing accuracy or time.");
+    return null;
   }
   return {
     lat: location.latitude,
@@ -72,10 +72,8 @@ export const startLocationTracking = async (
           return;
         }
         if (location) {
-          let fix: LocationFix;
-          try {
-            fix = toLocationFix(location);
-          } catch {
+          const fix = toLocationFix(location);
+          if (fix === null) {
             onError("Could not read location fix.");
             return;
           }
