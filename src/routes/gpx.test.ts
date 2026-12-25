@@ -29,13 +29,18 @@ describe("toGpx", () => {
         name: `Walk & "talk" <home>`,
         source: "recorded",
         segments: recordedSegments,
-        startedAt: 1_766_000_000_123,
-        endedAt: 1_766_000_200_000,
+        startedAt: 1_765_999_000_000,
+        endedAt: 1_766_007_200_000,
       },
       { id: fingerprint(importedSegments), name: "Old trip", source: "imported", segments: importedSegments },
     ];
 
-    expect(parseGpx(toGpx(routes), "export.gpx")).toEqual(routes);
+    const gpx = toGpx(routes);
+    expect(gpx).not.toContain("<extensions>");
+    expect(parseGpx(gpx, "export.gpx")).toEqual([
+      { ...routes[0], startedAt: 1_766_000_000_123, endedAt: 1_766_000_200_000 },
+      routes[1],
+    ]);
   });
 });
 

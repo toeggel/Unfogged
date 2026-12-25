@@ -5,6 +5,7 @@ import { useMap } from "react-leaflet";
 import { visitTime, type Route } from "../routes/route";
 import { deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
 import { saveGpxFile } from "../storage/gpx-files";
+import { Icon } from "./Icon";
 
 const PANEL_BUTTON =
   "min-h-11 rounded-lg px-2 focus-visible:-outline-offset-3 enabled:hover:bg-surface-hover enabled:active:bg-outline/40 disabled:opacity-50";
@@ -14,13 +15,21 @@ interface RouteListProps {
   onMessage: (message: { text: string; isError: boolean } | null) => void;
   onSelect: (route: Route) => void;
   selectedRouteId: string | undefined;
+  recordingInProgress: boolean;
 }
 
-export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSelect, selectedRouteId }) => {
+export const RouteList: React.FC<RouteListProps> = ({
+  onClose,
+  onMessage,
+  onSelect,
+  selectedRouteId,
+  recordingInProgress,
+}) => {
   const map = useMap();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const routes = useRoutes();
+  const hasRecording = recordingInProgress || routes.some((route) => route.recording === true);
   const sortedRoutes = useMemo(
     () => [...routes].sort((first, second) => (visitTime(second) ?? -Infinity) - (visitTime(first) ?? -Infinity)),
     [routes],
@@ -89,7 +98,6 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
     <dialog
       ref={dialogRef}
       aria-labelledby="route-list-title"
-      onClose={onClose}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           onClose();
@@ -111,20 +119,25 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         <ul className="min-h-0 overflow-y-auto overscroll-contain">
           {sortedRoutes.map((route) => {
             const time = visitTime(route);
+            const isSelected = route.id === selectedRouteId;
+            const buttonState = isSelected
+              ? "enabled:hover:bg-on-accent/10 enabled:active:bg-on-accent/20 focus-visible:outline-on-accent"
+              : "enabled:hover:bg-surface-hover enabled:active:bg-outline/40";
+            const iconButton = `flex min-h-11 w-13 shrink-0 items-center justify-center self-stretch focus-visible:-outline-offset-3 disabled:opacity-50 ${buttonState}`;
             return (
               <li
                 key={route.id}
-                className={`flex items-center border-b border-outline ${route.id === selectedRouteId ? "bg-route-selected text-on-accent" : ""}`}
+                className={`flex items-center border-b border-outline ${isSelected ? "bg-route-selected text-on-accent" : ""}`}
               >
                 <button
                   type="button"
-                  className={`min-h-16 min-w-0 flex-1 px-4 py-3 text-left focus-visible:-outline-offset-3 disabled:opacity-50 ${route.id === selectedRouteId ? "enabled:hover:bg-on-accent/10 enabled:active:bg-on-accent/20 focus-visible:outline-on-accent" : "enabled:hover:bg-surface-hover enabled:active:bg-outline/40"}`}
+                  className={`min-h-16 min-w-0 flex-1 px-4 py-3 text-left focus-visible:-outline-offset-3 disabled:opacity-50 ${buttonState}`}
                   disabled={route.segments.every((segment) => segment.length === 0)}
-                  aria-pressed={route.id === selectedRouteId}
+                  aria-pressed={isSelected}
                   onClick={() => handleSelect(route)}
                 >
                   <span className="block font-medium wrap-anywhere">{route.name}</span>
-                  <span className={`block text-sm ${route.id === selectedRouteId ? "" : "text-muted"}`}>
+                  <span className={`block text-sm ${isSelected ? "" : "text-muted"}`}>
                     {time === undefined
                       ? "date unknown"
                       : new Date(time).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}{" "}
@@ -133,47 +146,32 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
                 </button>
                 <button
                   type="button"
-                  className={`flex min-h-11 w-13 shrink-0 items-center justify-center self-stretch focus-visible:-outline-offset-3 disabled:opacity-50 ${route.id === selectedRouteId ? "text-on-accent enabled:hover:bg-on-accent/10 enabled:active:bg-on-accent/20 focus-visible:outline-on-accent" : "enabled:hover:bg-surface-hover enabled:active:bg-outline/40"}`}
+                  className={iconButton}
                   aria-label={`Export ${route.name}`}
-                  disabled={isExporting}
+                  disabled={isExporting || route.recording === true}
                   onClick={() => handleExport(`${route.name.replace(/[\\/:*?"<>|]+/g, "-")}.gpx`, [route])}
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="size-6"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
+                  <Icon>
                     <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-                  </svg>
+                  </Icon>
                 </button>
                 <button
                   type="button"
-                  className={`flex min-h-11 w-13 shrink-0 items-center justify-center self-stretch focus-visible:-outline-offset-3 ${route.id === selectedRouteId ? "text-on-accent hover:bg-on-accent/10 active:bg-on-accent/20 focus-visible:outline-on-accent" : "text-danger hover:bg-surface-hover active:bg-outline/40"}`}
+                  className={`${iconButton} ${isSelected ? "" : "text-danger"}`}
                   aria-label={`Delete ${route.name}`}
                   onClick={() => handleDelete(route)}
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="size-6"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
+                  <Icon>
                     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                  </svg>
+                  </Icon>
                 </button>
               </li>
             );
           })}
         </ul>
+      )}
+      {hasRecording && (
+        <p className="px-4 pt-2 text-sm text-muted">Stop recording before exporting it or all routes.</p>
       )}
       <footer className="mt-auto flex shrink-0 items-center justify-between border-t border-outline px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)]">
         <button
@@ -187,7 +185,7 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         <button
           type="button"
           className={`${PANEL_BUTTON} text-sm`}
-          disabled={routes.length === 0 || isExporting}
+          disabled={routes.length === 0 || isExporting || hasRecording}
           onClick={() => handleExport(`unfogged-${new Date().toISOString().slice(0, 10)}.gpx`, routes)}
         >
           Export GPX

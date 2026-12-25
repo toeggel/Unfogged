@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
 import { latLngBounds } from "leaflet";
-import type { LatLngExpression, LatLngLiteral } from "leaflet";
+import type { LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
 
 import { type RecordingState } from "../recording/useRecording";
 import { importGpxFiles } from "../routes/import-gpx";
 import { type Route } from "../routes/route";
+import { Icon } from "./Icon";
 import { RecordingStatus } from "./RecordingStatus";
 import { RouteList } from "./RouteList";
 
@@ -14,25 +15,6 @@ interface Message {
   text: string;
   isError: boolean;
 }
-
-interface IconProps {
-  children: React.ReactNode;
-}
-
-const Icon: React.FC<IconProps> = ({ children }) => (
-  <svg
-    viewBox="0 0 24 24"
-    className="size-6"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {children}
-  </svg>
-);
 
 const ROUND_BUTTON =
   "flex size-12 items-center justify-center rounded-full border border-outline shadow-lg enabled:active:brightness-90 disabled:opacity-60";
@@ -110,10 +92,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     try {
       const result = await importGpxFiles(files);
       if (result.routes.length > 0) {
-        const positions: LatLngExpression[] = result.routes.flatMap((route) =>
-          route.segments.flatMap((segment) => segment.map((point) => ({ lat: point.lat, lng: point.lng }))),
-        );
-        map.fitBounds(latLngBounds(positions), {
+        map.fitBounds(latLngBounds(result.routes.flatMap((route) => route.segments.flat())), {
           paddingTopLeft: [32, 32],
           paddingBottomRight: [32, 224],
           maxZoom: 16,
@@ -137,7 +116,15 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
   const recordingError = recording.error ?? recording.locationError;
   const shownMessage = recordingError ? { text: recordingError, isError: true } : message;
-  const dismissMessage = (): void => (recordingError ? recording.dismissError() : setMessage(null));
+  const dismissMessage = (): void => {
+    if (recording.error) {
+      recording.dismissError();
+    } else if (recording.locationError) {
+      recording.dismissLocationError();
+    } else {
+      setMessage(null);
+    }
+  };
 
   return (
     <>
@@ -158,18 +145,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               title="Dismiss"
               onClick={dismissMessage}
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
+              <Icon className="size-5">
                 <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
+              </Icon>
             </button>
           </div>
         )}
@@ -255,6 +233,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           onMessage={setMessage}
           onSelect={onSelectRoute}
           selectedRouteId={selectedRoute?.id}
+          recordingInProgress={recording.isRecording || recording.isBusy}
         />
       )}
       <input ref={fileInput} className="hidden" type="file" multiple onChange={handleImport} />

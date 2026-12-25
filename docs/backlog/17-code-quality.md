@@ -26,3 +26,13 @@ Make the code base simpler and easier to change without changing user-visible be
 ## Out of scope
 
 Features, UI redesign, dependency upgrades, and new frameworks or state-management layers.
+
+## Findings report
+
+- `src/routes/route.ts` and `src/recording/useRecording.ts`: the last-route-point lookup was duplicated. Segments are never empty, so `segments.at(-1)?.at(-1)` replaces both.
+- `src/map/MapScreen.tsx`: the position marker followed by object identity. Follow only when the coordinates change and rename the component `PositionMarker`.
+- `src/fog/FogLayer.ts` and `src/map/MapScreen.tsx`: fog pane setup was owned by the overlay while `FogLayer` assumed it existed. `FogLayer.onAdd` now creates and styles the pane.
+- Simplification pass: Leaflet bounds and `{ lat, lng }` points are used directly, one shared `Icon`, flatter GPX parsing and location tracking, and fewer recording states and `useCallback`s. Fog no longer throttles redraws with `requestAnimationFrame`; Leaflet already sends one move per frame.
+- `src/routes/gpx.ts`: GPX dates used `Math.min(...times)`, which throws on tracks with about 150k points. Use the first and last point time.
+- `src/recording/useRecording.ts`: stopping clears recording state only after GPS has stopped, so a failed stop can be retried.
+- `src/` as a whole: no larger module split or abstraction was needed. Pure route, fog, filter, import, and backup logic is already separated from React and storage glue.
