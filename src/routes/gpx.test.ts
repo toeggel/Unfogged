@@ -35,25 +35,12 @@ describe("toGpx", () => {
       { id: fingerprint(importedSegments), name: "Old trip", source: "imported", segments: importedSegments },
     ];
 
-    expect(parseGpx(toGpx(routes), "export.gpx")).toEqual(routes);
-  });
-
-  it("preserves absent route times and epoch zero even when point times differ", () => {
-    const segments = [
-      [
-        { lat: 47, lng: 8, time: 1000 },
-        { lat: 48, lng: 9, time: 2000 },
-      ],
-    ];
-    const route: Route = { id: fingerprint(segments), name: "Walk", source: "recorded", segments, startedAt: 0 };
-
-    expect(parseGpx(toGpx([route]), "export.gpx")[0]).toEqual({ ...route, endedAt: undefined });
-  });
-
-  it("rejects invalid route times instead of exporting unreadable metadata", () => {
-    const route: Route = { id: "route", name: "Walk", source: "recorded", segments: [], endedAt: NaN };
-
-    expect(() => toGpx([route])).toThrow("Invalid route time in GPX.");
+    const gpx = toGpx(routes);
+    expect(gpx).not.toContain("<extensions>");
+    expect(parseGpx(gpx, "export.gpx")).toEqual([
+      { ...routes[0], startedAt: 1_766_000_000_123, endedAt: 1_766_000_200_000 },
+      routes[1],
+    ]);
   });
 });
 
@@ -110,20 +97,6 @@ describe("parseGpx", () => {
     expect(routes[0].startedAt).toBeUndefined();
     expect(routes[0].endedAt).toBeUndefined();
     expect(routes[0].segments[0][0].alt).toBeUndefined();
-  });
-
-  it("reads route times by namespace and rejects invalid extension values", () => {
-    const gpx = `<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:app="urn:unfogged:gpx:1">
-      <trk><extensions><app:times startedAt="0" endedAt="3000"/></extensions>
-      <trkseg><trkpt lat="47" lon="8"/><trkpt lat="48" lon="9"/></trkseg></trk></gpx>`;
-
-    expect(parseGpx(gpx, "walk.gpx")[0]).toMatchObject({ startedAt: 0, endedAt: 3000 });
-    expect(() => parseGpx(gpx.replace('endedAt="3000"', 'endedAt="invalid"'), "walk.gpx")).toThrow(
-      "Invalid route time in GPX.",
-    );
-    expect(() => parseGpx(gpx.replace('endedAt="3000"', 'endedAt="1e100"'), "walk.gpx")).toThrow(
-      "Invalid route time in GPX.",
-    );
   });
 
   it("keeps the first and last point of a closed loop", () => {
