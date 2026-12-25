@@ -14,6 +14,6 @@ Status: Accepted · 2026-12-16
 
 - No duplicate-detection logic beyond the id.
 - During recording, the whole route record is rewritten per accepted fix; fine at about 1 Hz.
-- On restore, route start and end times come from the earliest and latest point times, which may differ from when recording started and stopped.
+- On restore, route start and end times come from the first and last point times, which may differ from when recording started and stopped.
 - No schema migrations until needed. Routes recorded before ticket 19 keep their random id until exported and re-imported.
 - One file format for import, export and backup. If routes ever get data GPX can't hold, revisit the backup format.
