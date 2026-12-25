@@ -45,5 +45,5 @@ A route recorded in the app.
 A route imported from a GPX file.
 
 **Backup**:
-One file containing all routes. Restoring it merges the routes into the existing ones.
-_Avoid_: Export, sync
+One GPX file containing all routes. Restoring it is a normal GPX import that merges the routes into the existing ones.
+_Avoid_: sync

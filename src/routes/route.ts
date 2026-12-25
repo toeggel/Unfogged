@@ -17,6 +17,15 @@ export interface Route {
 
 export const visitTime = (route: Route): number | undefined => route.endedAt ?? route.startedAt;
 
+// GPX import drops single-point segments, so drop them here too to keep ids stable across export and import.
+export const finishRoute = (route: Route, endedAt: number | undefined): Route | null => {
+  const segments = route.segments.filter((segment) => segment.length >= 2);
+  if (segments.length === 0) {
+    return null;
+  }
+  return { ...route, id: fingerprint(segments), segments, endedAt, recording: false };
+};
+
 const EARTH_RADIUS_METERS = 6_371_000;
 
 export const distanceMeters = (first: RoutePoint, second: RoutePoint): number => {

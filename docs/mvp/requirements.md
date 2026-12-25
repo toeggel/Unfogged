@@ -47,8 +47,9 @@ The app is for the owner personally, at least initially — not a product being 
    - You can delete one route or delete all routes.
 
 7. **Backup and restore**
-   - Back up all routes to one file.
-   - Restoring merges the backup into your existing routes and skips duplicates.
+   - Back up all routes to one GPX file; export a single route as GPX.
+   - Restoring imports the file, merges it into your existing routes and skips duplicates.
+   - On Android, every stopped recording is also saved as a GPX file in `Documents/Unfogged`.
 
 8. **Local only**
    - No backend, accounts, or bundled personal routes.
@@ -61,7 +62,7 @@ These are proposals, not decisions. Revisit them during implementation if someth
 
 - **Fog by age without complex geometry:** draw route corridors from oldest to newest onto an internal image, each with a solid shade for its visit date. A newer route drawn on top fully replaces an older one, so each spot shows its latest visit. That image is then turned into fog over the map. This avoids calculating the latest visit per area as polygons, and replaces the prototype's date slider and ten fixed fog levels with one smooth fade.
 - **Undated routes:** clear their corridor in a separate "date unknown" style, so they still look different from never-visited ground. Draw them underneath dated routes, so any dated visit to the same spot takes priority. Never give them an age.
-- **Backup format:** one app-specific file containing all routes. GPX stays the import format only; GPX export can wait until needed.
+- **Backup format:** GPX, the same format as import, so backups also open in other apps (decided in ticket 19).
 - **Recording with the screen off:** the only part that needs native Android code. Prefer an existing background-location plugin over custom native code; this also keeps an iOS version possible. Everything else stays in the web UI.
 - **Drop from the prototype:** the date slider, the hardcoded starting location, automatic recording when the app opens, bundled routes, and recentering the map on every location update.
 

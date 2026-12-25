@@ -32,7 +32,7 @@ public class BackupFilePlugin extends Plugin {
         call.getData().remove("contents");
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/json");
+        intent.setType("application/gpx+xml");
         intent.putExtra(Intent.EXTRA_TITLE, filename);
         try {
             startActivityForResult(call, intent, "saveResult");

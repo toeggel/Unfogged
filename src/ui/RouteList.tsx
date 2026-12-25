@@ -1,17 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Capacitor, registerPlugin } from "@capacitor/core";
 import { DomEvent, latLngBounds } from "leaflet";
 import { useMap } from "react-leaflet";
 
 import { visitTime, type Route } from "../routes/route";
-import { parseBackup, toBackup } from "../storage/backup";
-import { addMissingRoutes, deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
-
-interface BackupFilePlugin {
-  save(options: { filename: string; contents: string }): Promise<{ saved: boolean }>;
-}
-
-const BackupFile = registerPlugin<BackupFilePlugin>("BackupFile");
+import { deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
+import { saveGpxFile } from "../storage/gpx-files";
 
 const PANEL_BUTTON =
   "min-h-11 rounded-lg px-2 focus-visible:-outline-offset-3 enabled:hover:bg-surface-hover enabled:active:bg-outline/40 disabled:opacity-50";
@@ -26,8 +19,7 @@ interface RouteListProps {
 export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSelect, selectedRouteId }) => {
   const map = useMap();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const routes = useRoutes();
   const sortedRoutes = useMemo(
     () => [...routes].sort((first, second) => (visitTime(second) ?? -Infinity) - (visitTime(first) ?? -Infinity)),
@@ -75,59 +67,21 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
     }
   };
 
-  const handleBackup = async (): Promise<void> => {
-    setIsBackingUp(true);
+  const handleExport = async (filename: string, routesToExport: Route[]): Promise<void> => {
+    setIsExporting(true);
     onMessage(null);
 
     try {
-      const date = new Date().toISOString().slice(0, 10);
-      const filename = `unfogged-backup-${date}.json`;
-      const contents = JSON.stringify(toBackup(routes), null, 2);
-      if (Capacitor.isNativePlatform()) {
-        const { saved } = await BackupFile.save({ filename, contents });
-        if (saved) {
-          onMessage({ text: "Backup saved.", isError: false });
-        }
-      } else {
-        const url = URL.createObjectURL(new Blob([contents], { type: "application/json" }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (await saveGpxFile(filename, routesToExport)) {
+        onMessage({ text: `Exported ${routesToExport.length} routes.`, isError: false });
       }
-    } catch (backupError) {
+    } catch (exportError) {
       onMessage({
-        text: backupError instanceof Error ? backupError.message : "Could not back up routes.",
+        text: exportError instanceof Error ? exportError.message : "Could not export routes.",
         isError: true,
       });
     } finally {
-      setIsBackingUp(false);
-    }
-  };
-
-  const handleRestore = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!file) {
-      return;
-    }
-
-    onMessage(null);
-    try {
-      const backupRoutes = parseBackup(await file.text());
-      const addedCount = await addMissingRoutes(backupRoutes);
-      onMessage({
-        text: `Restored ${addedCount} routes, ${backupRoutes.length - addedCount} already present.`,
-        isError: false,
-      });
-    } catch (restoreError) {
-      onMessage({
-        text: restoreError instanceof Error ? restoreError.message : "Could not restore routes.",
-        isError: true,
-      });
+      setIsExporting(false);
     }
   };
 
@@ -179,6 +133,26 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
                 </button>
                 <button
                   type="button"
+                  className={`flex min-h-11 w-13 shrink-0 items-center justify-center self-stretch focus-visible:-outline-offset-3 disabled:opacity-50 ${route.id === selectedRouteId ? "text-on-accent enabled:hover:bg-on-accent/10 enabled:active:bg-on-accent/20 focus-visible:outline-on-accent" : "enabled:hover:bg-surface-hover enabled:active:bg-outline/40"}`}
+                  aria-label={`Export ${route.name}`}
+                  disabled={isExporting}
+                  onClick={() => handleExport(`${route.name.replace(/[\\/:*?"<>|]+/g, "-")}.gpx`, [route])}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="size-6"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
                   className={`flex min-h-11 w-13 shrink-0 items-center justify-center self-stretch focus-visible:-outline-offset-3 ${route.id === selectedRouteId ? "text-on-accent hover:bg-on-accent/10 active:bg-on-accent/20 focus-visible:outline-on-accent" : "text-danger hover:bg-surface-hover active:bg-outline/40"}`}
                   aria-label={`Delete ${route.name}`}
                   onClick={() => handleDelete(route)}
@@ -210,19 +184,14 @@ export const RouteList: React.FC<RouteListProps> = ({ onClose, onMessage, onSele
         >
           Delete all
         </button>
-        <button type="button" className={`${PANEL_BUTTON} text-sm`} disabled={isBackingUp} onClick={handleBackup}>
-          Backup
+        <button
+          type="button"
+          className={`${PANEL_BUTTON} text-sm`}
+          disabled={routes.length === 0 || isExporting}
+          onClick={() => handleExport(`unfogged-${new Date().toISOString().slice(0, 10)}.gpx`, routes)}
+        >
+          Export GPX
         </button>
-        <button type="button" className={`${PANEL_BUTTON} text-sm`} onClick={() => fileInputRef.current?.click()}>
-          Restore
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/json,.json"
-          className="hidden"
-          onChange={handleRestore}
-        />
       </footer>
     </dialog>
   );
