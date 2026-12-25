@@ -1,12 +1,7 @@
 import { fingerprint, type Route, type RoutePoint } from "./route";
 
-const getDirectChildText = (element: Element, tagName: string): string | undefined => {
-  const child = Array.from(element.children).find((candidate) => candidate.tagName === tagName);
-  const text = child?.textContent?.trim();
-  return text ? text : undefined;
-};
-
-const getFileNameWithoutExtension = (fileName: string): string => fileName.replace(/\.[^./\\]+$/, "");
+const childText = (element: Element, tagName: string): string =>
+  element.querySelector(`:scope > ${tagName}`)?.textContent?.trim() ?? "";
 
 export const parseGpx = (xml: string, fileName: string): Route[] => {
   const document = new DOMParser().parseFromString(xml, "application/xml");
@@ -14,64 +9,47 @@ export const parseGpx = (xml: string, fileName: string): Route[] => {
     throw new Error("Invalid GPX XML");
   }
 
-  return Array.from(document.querySelectorAll("trk"))
-    .map((track) => {
-      const segments = Array.from(track.querySelectorAll("trkseg")).flatMap((segmentElement) => {
-        const points = Array.from(segmentElement.querySelectorAll("trkpt")).flatMap((pointElement) => {
-          const latitude = pointElement.getAttribute("lat");
-          const longitude = pointElement.getAttribute("lon");
-          if (latitude === null || latitude.trim() === "" || longitude === null || longitude.trim() === "") {
-            return [];
-          }
-
-          const lat = Number(latitude);
-          const lng = Number(longitude);
-          if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+  return Array.from(document.querySelectorAll("trk")).flatMap((track): Route[] => {
+    const segments = Array.from(track.querySelectorAll("trkseg"))
+      .map((segment) =>
+        Array.from(segment.querySelectorAll("trkpt")).flatMap((pointElement): RoutePoint[] => {
+          // parseFloat, unlike Number, rejects empty strings.
+          const lat = parseFloat(pointElement.getAttribute("lat") ?? "");
+          const lng = parseFloat(pointElement.getAttribute("lon") ?? "");
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
             return [];
           }
 
           const point: RoutePoint = { lat, lng };
-          const elevationText = getDirectChildText(pointElement, "ele");
-          if (elevationText !== undefined) {
-            const elevation = Number(elevationText);
-            if (Number.isFinite(elevation)) {
-              point.alt = elevation;
-            }
+          const alt = parseFloat(childText(pointElement, "ele"));
+          const time = Date.parse(childText(pointElement, "time"));
+          if (Number.isFinite(alt)) {
+            point.alt = alt;
           }
-
-          const timeText = getDirectChildText(pointElement, "time");
-          if (timeText !== undefined) {
-            const time = Date.parse(timeText);
-            if (Number.isFinite(time)) {
-              point.time = time;
-            }
+          if (Number.isFinite(time)) {
+            point.time = time;
           }
-
           return [point];
-        });
+        }),
+      )
+      .filter((points) => points.length >= 2);
 
-        return points.length >= 2 ? [points] : [];
-      });
+    if (segments.length === 0) {
+      return [];
+    }
 
-      if (segments.length === 0) {
-        return [];
-      }
-
-      const validTimes = segments.flat().flatMap((point) => (point.time === undefined ? [] : [point.time]));
-      const routeName = getDirectChildText(track, "name") ?? getFileNameWithoutExtension(fileName);
-      const source: Route["source"] = getDirectChildText(track, "type") === "recorded" ? "recorded" : "imported";
-      return [
-        {
-          id: fingerprint(segments),
-          name: routeName,
-          source,
-          segments,
-          startedAt: validTimes.length > 0 ? Math.min(...validTimes) : undefined,
-          endedAt: validTimes.length > 0 ? Math.max(...validTimes) : undefined,
-        },
-      ];
-    })
-    .flat();
+    const times = segments.flat().flatMap((point) => point.time ?? []);
+    return [
+      {
+        id: fingerprint(segments),
+        name: childText(track, "name") || fileName.replace(/\.[^./\\]+$/, ""),
+        source: childText(track, "type") === "recorded" ? "recorded" : "imported",
+        segments,
+        startedAt: times[0],
+        endedAt: times.at(-1),
+      },
+    ];
+  });
 };
 
 const escapeXml = (text: string): string =>

@@ -26,20 +26,6 @@ export const finishRoute = (route: Route, endedAt: number | undefined): Route | 
   return { ...route, id: fingerprint(segments), segments, endedAt, recording: false };
 };
 
-export const getLastRoutePoint = (route: Route | undefined): RoutePoint | null => {
-  if (route === undefined) {
-    return null;
-  }
-
-  for (let segmentIndex = route.segments.length - 1; segmentIndex >= 0; segmentIndex -= 1) {
-    const segment = route.segments[segmentIndex];
-    if (segment.length > 0) {
-      return segment[segment.length - 1];
-    }
-  }
-  return null;
-};
-
 const EARTH_RADIUS_METERS = 6_371_000;
 
 export const distanceMeters = (first: RoutePoint, second: RoutePoint): number => {

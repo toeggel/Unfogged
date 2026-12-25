@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  finishRoute,
-  fingerprint,
-  getLastRoutePoint,
-  routeLength,
-  visitTime,
-  type Route,
-  type RoutePoint,
-} from "./route";
+import { finishRoute, fingerprint, routeLength, visitTime, type Route, type RoutePoint } from "./route";
 
 const segment: RoutePoint[] = [{ lat: 47.1234567, lng: 8.1234567, time: 1000, alt: 500 }];
 
@@ -43,22 +35,6 @@ describe("visitTime", () => {
     expect(visitTime({ endedAt: 3000, startedAt: 2000 } as Route)).toBe(3000);
     expect(visitTime({ startedAt: 2000 } as Route)).toBe(2000);
     expect(visitTime({} as Route)).toBeUndefined();
-  });
-});
-
-describe("getLastRoutePoint", () => {
-  it("returns the last point in the final non-empty segment", () => {
-    const route = (segments: RoutePoint[][]): Route => ({
-      id: "route",
-      name: "Route",
-      source: "imported",
-      segments,
-    });
-
-    expect(getLastRoutePoint(undefined)).toBeNull();
-    expect(getLastRoutePoint(route([[], [{ lat: 1, lng: 2 }]]))).toEqual({ lat: 1, lng: 2 });
-    expect(getLastRoutePoint(route([[{ lat: 3, lng: 4 }], [{ lat: 1, lng: 2 }], []]))).toEqual({ lat: 1, lng: 2 });
-    expect(getLastRoutePoint(route([[]]))).toBeNull();
   });
 });
 

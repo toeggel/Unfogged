@@ -41,7 +41,6 @@ type RouteSource = "recorded" | "imported";
 
 - Functional components typed as `React.FC` or `React.FC<Props>`.
 - Props defined as an `interface` immediately above the component.
-- `useCallback` for callbacks passed as props to children (avoids re-renders).
 - `useMemo` for expensive derived values.
 
 ```tsx
@@ -53,7 +52,6 @@ interface MapViewProps {
 
 export const MapView: React.FC<MapViewProps> = ({ center, zoom = 13, onLocationChange }) => {
   const bounds = useMemo(() => routeBounds(routes), [routes]);
-  const handleChange = useCallback((loc: LatLng) => onLocationChange(loc), [onLocationChange]);
   return <div>…</div>;
 };
 ```

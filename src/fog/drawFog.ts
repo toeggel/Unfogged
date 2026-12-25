@@ -30,17 +30,9 @@ export const drawFog = (
   context.lineJoin = "round";
   context.lineWidth = Math.max((2 * REVEAL_RADIUS_M) / metresPerPixel, MIN_CORRIDOR_WIDTH_PX);
 
-  const sortedRoutes = [...routes].sort((first, second) => {
-    const firstTime = visitTime(first);
-    const secondTime = visitTime(second);
-    if (firstTime === undefined) {
-      return secondTime === undefined ? 0 : -1;
-    }
-    if (secondTime === undefined) {
-      return 1;
-    }
-    return firstTime - secondTime;
-  });
+  const sortedRoutes = [...routes].sort(
+    (first, second) => (visitTime(first) ?? -Infinity) - (visitTime(second) ?? -Infinity),
+  );
 
   for (const route of sortedRoutes) {
     context.beginPath();
@@ -55,7 +47,6 @@ export const drawFog = (
       });
     }
 
-    context.globalAlpha = 1;
     context.globalCompositeOperation = "destination-out";
     context.strokeStyle = "#000";
     context.stroke();

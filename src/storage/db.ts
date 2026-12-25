@@ -30,24 +30,14 @@ export const replaceRoute = async (oldId: string, route: Route): Promise<void> =
   });
 };
 
-export const addMissingRoutes = async (routes: Route[]): Promise<number> => {
-  if (routes.length === 0) {
-    return 0;
-  }
-
-  return db.transaction("rw", db.routes, async () => {
+export const addMissingRoutes = async (routes: Route[]): Promise<number> =>
+  db.transaction("rw", db.routes, async () => {
     const uniqueRoutes = [...new Map(routes.map((route) => [route.id, route])).values()];
     const existingRoutes = await db.routes.bulkGet(uniqueRoutes.map((route) => route.id));
     const absentRoutes = uniqueRoutes.filter((_, index) => existingRoutes[index] === undefined);
-
-    if (absentRoutes.length === 0) {
-      return 0;
-    }
-
     await db.routes.bulkAdd(absentRoutes);
     return absentRoutes.length;
   });
-};
 
 export const deleteRoute = async (id: string): Promise<void> => {
   await db.routes.delete(id);
