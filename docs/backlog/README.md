@@ -24,6 +24,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 17  | [Improve code quality and maintainability](17-code-quality.md)      | todo   | –          | yes         |
 | 18  | [Cache Gradle dependencies in CI](18-gradle-cache.md)               | done   | –          |             |
 | 19  | [Route safety: GPX files and stable ids](19-route-safety.md)        | done   | –          | yes         |
+| 22  | [Smooth map zoom](22-smooth-map-zoom.md)                            | done   | –          | yes         |
 
 ## Workflow (for agents)
 
