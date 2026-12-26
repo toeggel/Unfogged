@@ -1,6 +1,6 @@
 # Unfogged MVP — Requirements
 
-Status: agreed direction (December 2026). Treat this as **general direction, not hard constraints** — see [Guiding principles](#guiding-principles).
+Status: MVP accepted on the phone and merged into `main` (December 2026). Treat this as **general direction, not hard constraints** — see [Guiding principles](#guiding-principles).
 
 ## Purpose
 
@@ -81,4 +81,4 @@ Decide during implementation or later:
 
 ## Implementation
 
-The simplifications above are adopted in the [ADRs](../adr/) and split into the [backlog](../backlog/README.md). The prototype is replaced, not carried over ([ADR 0001](../adr/0001-rewrite-on-existing-platform.md)); [prototype-findings.md](prototype-findings.md) lists the defects to avoid.
+The simplifications above are adopted in the [ADRs](../adr/) and split into the [backlog](../backlog/README.md). The prototype is replaced, not carried over ([ADR 0001](../adr/0001-rewrite-on-existing-platform.md)).
