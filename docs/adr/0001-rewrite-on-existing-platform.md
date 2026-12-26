@@ -4,7 +4,7 @@ Status: Accepted · 2026-12-16
 
 ## Context
 
-The prototype proved the idea, but its fog (polygon rings), persistence and state wiring are flawed ([prototype-findings](../mvp/prototype-findings.md)). The code is small, so a rewrite is cheap.
+The prototype proved the idea, but its fog (polygon rings), persistence and state wiring are flawed. The code is small, so a rewrite is cheap.
 
 ## Decision
 
