@@ -1,122 +1,68 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { drawFog, FOG_COLOR } from "./drawFog";
+import { drawFog, FOG_COLOR, UNVISITED_OPACITY } from "./drawFog";
 import { FADE_DAYS, MAX_VISITED_OPACITY } from "./age";
 import { type Route } from "../routes/route";
 
+const route = (id: string, endedAt?: number): Route => ({
+  id,
+  name: id,
+  source: "imported",
+  segments: [
+    [
+      { lat: 0, lng: 0 },
+      { lat: 1, lng: 1 },
+    ],
+  ],
+  endedAt,
+});
+
+const drawing = () => {
+  const strokes: { operation: GlobalCompositeOperation; style: string | CanvasGradient | CanvasPattern }[] = [];
+  const arcs = vi.fn();
+  const fills: (string | CanvasGradient | CanvasPattern)[] = [];
+  const context = {
+    canvas: { width: 100, height: 100 },
+    globalCompositeOperation: "source-over",
+    save: vi.fn(),
+    restore: vi.fn(),
+    clearRect: vi.fn(),
+    fillRect: () => fills.push(context.fillStyle),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    arc: arcs,
+    fill: vi.fn(),
+    stroke: () => strokes.push({ operation: context.globalCompositeOperation, style: context.strokeStyle }),
+  } as unknown as CanvasRenderingContext2D;
+  return { context, strokes, arcs, fills };
+};
+const toPixel = (lat: number, lng: number) => ({ x: lat, y: lng });
+
 describe("drawFog", () => {
-  it("fully clears replay corridors without repainting age and draws dots", () => {
-    const strokes: { operation: string; style: string }[] = [];
-    let globalCompositeOperation: GlobalCompositeOperation = "source-over";
-    let strokeStyle: string | CanvasGradient | CanvasPattern = "";
-    let fillStyle: string | CanvasGradient | CanvasPattern = "";
-    const arcs: number[] = [];
-    const context = {
-      canvas: { width: 100, height: 100 },
-      get fillStyle() {
-        return fillStyle;
-      },
-      set fillStyle(style: string | CanvasGradient | CanvasPattern) {
-        fillStyle = style;
-      },
-      globalAlpha: 1,
-      get globalCompositeOperation() {
-        return globalCompositeOperation;
-      },
-      set globalCompositeOperation(operation: GlobalCompositeOperation) {
-        globalCompositeOperation = operation;
-      },
-      lineCap: "butt",
-      lineJoin: "miter",
-      lineWidth: 1,
-      get strokeStyle() {
-        return strokeStyle;
-      },
-      set strokeStyle(style: string | CanvasGradient | CanvasPattern) {
-        strokeStyle = style;
-      },
-      save: () => {},
-      restore: () => {},
-      clearRect: () => {},
-      fillRect: () => {},
-      beginPath: () => {},
-      moveTo: () => {},
-      lineTo: () => {},
-      arc: (_x: number, _y: number, radius: number) => arcs.push(radius),
-      fill: () => {},
-      stroke: () => strokes.push({ operation: globalCompositeOperation, style: String(strokeStyle) }),
-    } as unknown as CanvasRenderingContext2D;
-    const route: Route = {
-      id: "route",
-      name: "Route",
-      source: "imported",
-      segments: [
-        [
-          { lat: 0, lng: 0, time: 1000 },
-          { lat: 1, lng: 1, time: 2000 },
-        ],
-      ],
-      endedAt: 2000,
-    };
+  it("starts replay with full fog even when there are no corridors or dots", () => {
+    const { context, fills, strokes } = drawing();
+    drawFog(context, [], 2000, toPixel, 1, "replay");
+    expect(fills).toEqual([`rgba(${FOG_COLOR}, ${UNVISITED_OPACITY})`]);
+    expect(strokes).toEqual([]);
+  });
 
-    drawFog(context, [route], 2000, (lat, lng) => ({ x: lat, y: lng }), 1, [{ lat: 0.5, lng: 0.5 }]);
-
+  it("clears dated and undated replay corridors without age repaint, then draws dots", () => {
+    const { context, strokes, arcs } = drawing();
+    drawFog(context, [route("old", 1000), route("undated")], 2000, toPixel, 1, "replay", [{ lat: 0.5, lng: 0.5 }]);
     expect(strokes).toEqual([
+      { operation: "destination-out", style: "#000" },
       { operation: "destination-out", style: "#000" },
       { operation: "source-over", style: "#0f172a" },
     ]);
-    expect(arcs).toEqual([5]);
+    expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 5, 0, Math.PI * 2);
   });
 
-  it("fully clears each corridor before repainting routes in visit order", () => {
-    const strokes: { operation: string; style: string }[] = [];
-    let globalCompositeOperation: GlobalCompositeOperation = "source-over";
-    let strokeStyle: string | CanvasGradient | CanvasPattern = "";
-    const context = {
-      canvas: { width: 100, height: 100 },
-      fillStyle: "",
-      globalAlpha: 1,
-      get globalCompositeOperation() {
-        return globalCompositeOperation;
-      },
-      set globalCompositeOperation(operation: GlobalCompositeOperation) {
-        globalCompositeOperation = operation;
-      },
-      lineCap: "butt",
-      lineJoin: "miter",
-      lineWidth: 1,
-      get strokeStyle() {
-        return strokeStyle;
-      },
-      set strokeStyle(style: string | CanvasGradient | CanvasPattern) {
-        strokeStyle = style;
-      },
-      save: () => {},
-      restore: () => {},
-      clearRect: () => {},
-      fillRect: () => {},
-      beginPath: () => {},
-      moveTo: () => {},
-      lineTo: () => {},
-      stroke: () => strokes.push({ operation: globalCompositeOperation, style: String(strokeStyle) }),
-    } as unknown as CanvasRenderingContext2D;
+  it("fully clears each corridor before repainting normal routes in visit order", () => {
+    const { context, strokes } = drawing();
     const oldVisit = 1000;
     const newVisit = oldVisit + FADE_DAYS * 24 * 60 * 60 * 1000;
-    const route = (id: string, endedAt: number): Route => ({
-      id,
-      name: id,
-      source: "imported",
-      segments: [
-        [
-          { lat: 0, lng: 0 },
-          { lat: 1, lng: 1 },
-        ],
-      ],
-      endedAt,
-    });
-
-    drawFog(context, [route("new", newVisit), route("old", oldVisit)], newVisit, (lat, lng) => ({ x: lat, y: lng }), 1);
-
+    drawFog(context, [route("new", newVisit), route("old", oldVisit)], newVisit, toPixel, 1);
     expect(strokes).toEqual([
       { operation: "destination-out", style: "#000" },
       { operation: "source-over", style: `rgba(${FOG_COLOR}, ${MAX_VISITED_OPACITY})` },

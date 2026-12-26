@@ -1,6 +1,6 @@
 import { DomUtil, Layer, latLngBounds, type Map as LeafletMap } from "leaflet";
 
-import { drawFog } from "./drawFog";
+import { drawFog, type FogMode } from "./drawFog";
 import { type Route, type RoutePoint } from "../routes/route";
 
 const FOG_PANE = "fogPane";
@@ -9,9 +9,12 @@ export class FogLayer extends Layer {
   private routes: Route[];
   private map: LeafletMap | null = null;
   private canvas = document.createElement("canvas");
-  private replayDots: RoutePoint[] | null = null;
+  private dots: RoutePoint[] = [];
 
-  constructor(routes: Route[]) {
+  constructor(
+    routes: Route[],
+    private mode: FogMode = "age",
+  ) {
     super({ pane: FOG_PANE });
     this.routes = routes;
   }
@@ -36,20 +39,10 @@ export class FogLayer extends Layer {
     return this;
   }
 
-  setRoutes(routes: Route[]): void {
+  setRoutes(routes: Route[], dots: RoutePoint[] = []): void {
     this.routes = routes;
-    this.replayDots = null;
+    this.dots = dots;
     this.redraw();
-  }
-
-  setReplay(routes: Route[], dots: RoutePoint[]): void {
-    this.routes = routes;
-    this.replayDots = dots;
-    this.redraw();
-  }
-
-  clearReplay(): void {
-    this.replayDots = null;
   }
 
   private redraw = (): void => {
@@ -77,7 +70,8 @@ export class FogLayer extends Layer {
       Date.now(),
       (lat, lng) => map.latLngToContainerPoint([lat, lng]),
       metresPerPixel,
-      this.replayDots ?? undefined,
+      this.mode,
+      this.dots,
     );
   };
 }
