@@ -10,6 +10,7 @@ import { type Route } from "../routes/route";
 import { Icon } from "./Icon";
 import { RecordingStatus } from "./RecordingStatus";
 import { RouteList } from "./RouteList";
+import { ReplayBar } from "./ReplayBar";
 
 interface Message {
   text: string;
@@ -28,6 +29,17 @@ interface ToolbarProps {
   selectedRoute: Route | undefined;
   onSelectRoute: (route: Route) => void;
   onCloseSelectedRoute: () => void;
+  replayOpen: boolean;
+  replayPlaying: boolean;
+  replayElapsed: number;
+  replayDuration: number;
+  replaySpeed: number;
+  untimedRouteCount: number;
+  onOpenReplay: () => void;
+  onToggleReplayPlaying: () => void;
+  onRestartReplay: () => void;
+  onCycleReplaySpeed: () => void;
+  onCloseReplay: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -39,6 +51,17 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   selectedRoute,
   onSelectRoute,
   onCloseSelectedRoute,
+  replayOpen,
+  replayPlaying,
+  replayElapsed,
+  replayDuration,
+  replaySpeed,
+  untimedRouteCount,
+  onOpenReplay,
+  onToggleReplayPlaying,
+  onRestartReplay,
+  onCycleReplaySpeed,
+  onCloseReplay,
 }) => {
   const map = useMap();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -153,9 +176,21 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         )}
       </div>
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] ${isRouteListOpen ? "hidden" : "grid"}`}
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] ${isRouteListOpen || replayOpen ? "hidden" : "grid"}`}
       >
         <div className="pointer-events-auto flex flex-col gap-3 justify-self-start">
+          <button
+            type="button"
+            className={`${ROUND_BUTTON} bg-surface text-content enabled:hover:bg-surface-hover`}
+            aria-label="Replay routes"
+            title="Replay"
+            disabled={recording.isRecording || recording.isBusy}
+            onClick={onOpenReplay}
+          >
+            <Icon>
+              <path d="m8 5 11 7-11 7Z" />
+            </Icon>
+          </button>
           <button
             type="button"
             className={`${ROUND_BUTTON} ${showRouteLines ? "bg-accent text-on-accent enabled:hover:brightness-110" : "bg-surface text-content enabled:hover:bg-surface-hover"}`}
@@ -227,6 +262,19 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </span>
         </button>
       </div>
+      {replayOpen && (
+        <ReplayBar
+          isPlaying={replayPlaying}
+          elapsed={replayElapsed}
+          duration={replayDuration}
+          speed={replaySpeed}
+          untimedCount={untimedRouteCount}
+          onTogglePlaying={onToggleReplayPlaying}
+          onRestart={onRestartReplay}
+          onCycleSpeed={onCycleReplaySpeed}
+          onClose={onCloseReplay}
+        />
+      )}
       {isRouteListOpen && (
         <RouteList
           onClose={handleCloseRouteList}

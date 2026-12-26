@@ -7,6 +7,8 @@ import { useRoutes } from "../storage/db";
 import { FogLayer } from "../fog/FogLayer";
 import { useRecording } from "../recording/useRecording";
 import { type Route } from "../routes/route";
+import { replayDuration, replayStart, routeAt, routeIsRunning } from "../replay/replay";
+import { type RoutePoint } from "../routes/route";
 import { RouteLines } from "./RouteLines";
 
 interface SavedMapView {
@@ -73,9 +75,10 @@ const PositionMarker: React.FC<PositionMarkerProps> = ({ position, shouldFollow,
 
 interface FogOverlayProps {
   routes: Route[];
+  replayDots: RoutePoint[] | null;
 }
 
-const FogOverlay: React.FC<FogOverlayProps> = ({ routes }) => {
+const FogOverlay: React.FC<FogOverlayProps> = ({ routes, replayDots }) => {
   const map = useMap();
   const [fogLayer] = useState(() => new FogLayer(routes));
 
@@ -87,8 +90,12 @@ const FogOverlay: React.FC<FogOverlayProps> = ({ routes }) => {
   }, [fogLayer, map]);
 
   useEffect(() => {
-    fogLayer.setRoutes(routes);
-  }, [fogLayer, routes]);
+    if (replayDots === null) {
+      fogLayer.setRoutes(routes);
+    } else {
+      fogLayer.setReplay(routes, replayDots);
+    }
+  }, [fogLayer, routes, replayDots]);
 
   return null;
 };
@@ -99,6 +106,11 @@ export const MapScreen: React.FC = () => {
   const [isFollowing, setIsFollowing] = useState(true);
   const [showRouteLines, setShowRouteLines] = useState(() => localStorage.getItem("show-route-lines") === "true");
   const [selectedRouteId, setSelectedRouteId] = useState<string>();
+  const [replayOpen, setReplayOpen] = useState(false);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replayElapsed, setReplayElapsed] = useState(0);
+  const replayElapsedRef = useRef(0);
+  const [replaySpeed, setReplaySpeed] = useState(300);
   const routes = useRoutes();
   const recording = useRecording();
   const selectedRoute = routes.find((route) => route.id === selectedRouteId);
@@ -119,6 +131,69 @@ export const MapScreen: React.FC = () => {
   }, [showRouteLines]);
   const recordingRoute = routes.find((route) => route.recording === true);
   const position = recording.isRecording ? (recordingRoute?.segments.at(-1)?.at(-1) ?? null) : location;
+  const replayDurationMs = replayDuration(routes);
+  const timedRoutes = routes.filter((route) => replayStart(route) !== undefined);
+  const untimedRouteCount = routes.length - timedRoutes.length;
+  const replayRoutes = replayOpen ? timedRoutes.map((route) => routeAt(route, replayElapsed)) : routes;
+  const replayDots = replayOpen
+    ? timedRoutes.flatMap((route) => {
+        if (!routeIsRunning(route, replayElapsed)) {
+          return [];
+        }
+        const lastPoint = routeAt(route, replayElapsed).segments.flat().at(-1);
+        return lastPoint === undefined ? [] : [lastPoint];
+      })
+    : null;
+
+  useEffect(() => {
+    if (!replayOpen || !replayPlaying || replayDurationMs === 0) {
+      return;
+    }
+
+    let animationFrame = 0;
+    let previousTime = performance.now();
+    const tick = (time: number): void => {
+      const nextElapsed = Math.min(replayDurationMs, replayElapsedRef.current + (time - previousTime) * replaySpeed);
+      previousTime = time;
+      replayElapsedRef.current = nextElapsed;
+      setReplayElapsed(nextElapsed);
+      if (nextElapsed >= replayDurationMs) {
+        setReplayPlaying(false);
+      } else {
+        animationFrame = requestAnimationFrame(tick);
+      }
+    };
+    animationFrame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(animationFrame);
+  }, [replayOpen, replayPlaying, replayDurationMs, replaySpeed]);
+
+  const handleOpenReplay = (): void => {
+    replayElapsedRef.current = 0;
+    setReplayElapsed(0);
+    setReplayPlaying(replayDurationMs > 0);
+    setReplayOpen(true);
+  };
+  const handleToggleReplayPlaying = (): void => {
+    if (replayElapsedRef.current >= replayDurationMs) {
+      replayElapsedRef.current = 0;
+      setReplayElapsed(0);
+      setReplayPlaying(replayDurationMs > 0);
+    } else {
+      setReplayPlaying((playing) => !playing);
+    }
+  };
+  const handleRestartReplay = (): void => {
+    replayElapsedRef.current = 0;
+    setReplayElapsed(0);
+    setReplayPlaying(replayDurationMs > 0);
+  };
+  const handleCycleReplaySpeed = (): void => {
+    setReplaySpeed((speed) => (speed === 60 ? 300 : speed === 300 ? 1200 : 60));
+  };
+  const handleCloseReplay = (): void => {
+    setReplayOpen(false);
+    setReplayPlaying(false);
+  };
 
   return (
     <main className="relative h-dvh w-screen">
@@ -135,8 +210,11 @@ export const MapScreen: React.FC = () => {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <SaveMapView />
-        <FogOverlay routes={routes} />
-        <RouteLines routes={showRouteLines ? routes : []} highlightedRoute={selectedRoute} />
+        <FogOverlay routes={replayRoutes} replayDots={replayDots} />
+        <RouteLines
+          routes={!replayOpen && showRouteLines ? routes : []}
+          highlightedRoute={replayOpen ? undefined : selectedRoute}
+        />
         <PositionMarker position={position} shouldFollow={recording.isRecording && isFollowing} onPan={handleMapPan} />
         <Toolbar
           onLocationFound={handleLocationFound}
@@ -147,6 +225,17 @@ export const MapScreen: React.FC = () => {
           selectedRoute={selectedRoute}
           onSelectRoute={(route) => setSelectedRouteId(route.id)}
           onCloseSelectedRoute={() => setSelectedRouteId(undefined)}
+          replayOpen={replayOpen}
+          replayPlaying={replayPlaying}
+          replayElapsed={replayElapsed}
+          replayDuration={replayDurationMs}
+          replaySpeed={replaySpeed}
+          untimedRouteCount={untimedRouteCount}
+          onOpenReplay={handleOpenReplay}
+          onToggleReplayPlaying={handleToggleReplayPlaying}
+          onRestartReplay={handleRestartReplay}
+          onCycleReplaySpeed={handleCycleReplaySpeed}
+          onCloseReplay={handleCloseReplay}
         />
       </MapContainer>
     </main>

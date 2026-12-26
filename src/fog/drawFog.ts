@@ -1,5 +1,5 @@
 import { ageOpacity } from "./age";
-import { type Route, visitTime } from "../routes/route";
+import { type Route, type RoutePoint, visitTime } from "../routes/route";
 
 export const FOG_COLOR = "15, 23, 42";
 export const UNVISITED_OPACITY = 0.95;
@@ -21,6 +21,7 @@ export const drawFog = (
   now: number,
   toPixel: ToPixel,
   metresPerPixel: number,
+  replayDots?: RoutePoint[],
 ): void => {
   context.save();
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
@@ -51,12 +52,27 @@ export const drawFog = (
     context.strokeStyle = "#000";
     context.stroke();
     context.globalCompositeOperation = "source-over";
-    const time = visitTime(route);
-    context.strokeStyle =
-      time === undefined
-        ? `rgba(${UNDATED_COLOR}, ${UNDATED_OPACITY})`
-        : `rgba(${FOG_COLOR}, ${ageOpacity(time, now)})`;
-    context.stroke();
+    if (replayDots === undefined) {
+      const time = visitTime(route);
+      context.strokeStyle =
+        time === undefined
+          ? `rgba(${UNDATED_COLOR}, ${UNDATED_OPACITY})`
+          : `rgba(${FOG_COLOR}, ${ageOpacity(time, now)})`;
+      context.stroke();
+    }
+  }
+
+  if (replayDots !== undefined) {
+    context.fillStyle = "#f8fafc";
+    context.strokeStyle = "#0f172a";
+    context.lineWidth = 2;
+    for (const point of replayDots) {
+      const pixel = toPixel(point.lat, point.lng);
+      context.beginPath();
+      context.arc(pixel.x, pixel.y, 5, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+    }
   }
 
   context.restore();
