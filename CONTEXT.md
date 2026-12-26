@@ -44,6 +44,10 @@ A route recorded in the app.
 **Imported Route**:
 A route imported from a GPX file.
 
+**Replay**:
+All routes played back at once, each from its own first point's time, at real pace times a speed factor.
+_Avoid_: Animation, playback, flow map
+
 **Backup**:
 One GPX file containing all routes. Restoring it is a normal GPX import that merges the routes into the existing ones.
 _Avoid_: sync
