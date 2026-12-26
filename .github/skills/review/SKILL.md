@@ -14,4 +14,4 @@ Review the ticket and all proposed changes against the base branch, including st
 
 Report actionable findings with their impact and file locations, most important first. For example, flag an abstraction with only one use that makes the change harder to follow; don't request one merely for consistency with a generic pattern. Note any validation gaps. Avoid unrelated cleanup and subjective nits.
 
-For a standalone review, report findings without changing code. Before a PR, fix actionable findings, review the fixes and rerun affected checks. If a finding cannot be resolved, surface it rather than silently proceeding.
+Report findings without changing code. If something could not be verified, say so; don't assume it works.

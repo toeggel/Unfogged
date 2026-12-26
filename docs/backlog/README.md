@@ -35,8 +35,8 @@ After a long break, use `/resume` for a concise project recap and next step.
 3. Take the ticket the user names, or else the first `todo` ticket whose dependencies are all `done`. Create branch `tNN-short-name` (e.g. `t04-route-storage`).
 4. Read the ticket, [requirements](../mvp/requirements.md), [ADRs](../adr/) and [AGENTS.md](../../AGENTS.md). Do only the ticket's scope.
 5. A ticket is a goal, not a contract. If a simpler way reaches the goal, take it and mention it in the PR.
-6. Follow the [review skill](../../.github/skills/review/SKILL.md), fix findings and review the fixes.
-7. Run `npm run check` until it passes. For UI changes, also look at the result in the browser (`npm run dev`).
+6. Run `npm run check` until it passes. For UI changes, check the result in the browser (`npm run dev`) with routes that exercise the change. An empty map proves nothing.
+7. Get a review from a fresh subagent that has no implementation context. Give it only: "Follow `.github/skills/review/SKILL.md` for ticket NN against `main`." Fix the findings, have the reviewer recheck the fixes, and list the findings in the PR.
 8. Set the ticket's status to `done` in this table, commit, push, and open a PR into `main`: `gh pr create --base main`. It only shows as done on `main` once merged. Follow the [PR skill](../../.github/skills/pr/SKILL.md).
 
 **Blocked:** if an open question really blocks you, add it under `## Questions` in the ticket, set status `blocked`, and open a draft PR. Otherwise pick a sensible default and mention it.
