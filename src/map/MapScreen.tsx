@@ -170,6 +170,7 @@ export const MapScreen: React.FC = () => {
       <MapContainer
         center={initialView.center}
         zoom={initialView.zoom}
+        zoomAnimation={false}
         zoomSnap={0}
         zoomControl={false}
         className="h-full w-full"
