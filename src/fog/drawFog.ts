@@ -1,5 +1,5 @@
 import { ageOpacity } from "./age";
-import { type Route, visitTime } from "../routes/route";
+import { type Route, type RoutePoint, visitTime } from "../routes/route";
 
 export const FOG_COLOR = "15, 23, 42";
 export const UNVISITED_OPACITY = 0.95;
@@ -15,12 +15,16 @@ interface PixelPoint {
 
 type ToPixel = (lat: number, lng: number) => PixelPoint;
 
+export type FogMode = "age" | "replay";
+
 export const drawFog = (
   context: CanvasRenderingContext2D,
   routes: Route[],
   now: number,
   toPixel: ToPixel,
   metresPerPixel: number,
+  mode: FogMode = "age",
+  dots: RoutePoint[] = [],
 ): void => {
   context.save();
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
@@ -30,9 +34,10 @@ export const drawFog = (
   context.lineJoin = "round";
   context.lineWidth = Math.max((2 * REVEAL_RADIUS_M) / metresPerPixel, MIN_CORRIDOR_WIDTH_PX);
 
-  const sortedRoutes = [...routes].sort(
-    (first, second) => (visitTime(first) ?? -Infinity) - (visitTime(second) ?? -Infinity),
-  );
+  const sortedRoutes =
+    mode === "replay"
+      ? routes
+      : [...routes].sort((first, second) => (visitTime(first) ?? -Infinity) - (visitTime(second) ?? -Infinity));
 
   for (const route of sortedRoutes) {
     context.beginPath();
@@ -51,12 +56,27 @@ export const drawFog = (
     context.strokeStyle = "#000";
     context.stroke();
     context.globalCompositeOperation = "source-over";
-    const time = visitTime(route);
-    context.strokeStyle =
-      time === undefined
-        ? `rgba(${UNDATED_COLOR}, ${UNDATED_OPACITY})`
-        : `rgba(${FOG_COLOR}, ${ageOpacity(time, now)})`;
-    context.stroke();
+    if (mode === "age") {
+      const time = visitTime(route);
+      context.strokeStyle =
+        time === undefined
+          ? `rgba(${UNDATED_COLOR}, ${UNDATED_OPACITY})`
+          : `rgba(${FOG_COLOR}, ${ageOpacity(time, now)})`;
+      context.stroke();
+    }
+  }
+
+  if (mode === "replay") {
+    context.fillStyle = "#f8fafc";
+    context.strokeStyle = "#0f172a";
+    context.lineWidth = 2;
+    for (const point of dots) {
+      const pixel = toPixel(point.lat, point.lng);
+      context.beginPath();
+      context.arc(pixel.x, pixel.y, 5, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+    }
   }
 
   context.restore();

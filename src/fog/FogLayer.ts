@@ -1,7 +1,7 @@
 import { DomUtil, Layer, latLngBounds, type Map as LeafletMap } from "leaflet";
 
-import { drawFog } from "./drawFog";
-import { type Route } from "../routes/route";
+import { drawFog, type FogMode } from "./drawFog";
+import { type Route, type RoutePoint } from "../routes/route";
 
 const FOG_PANE = "fogPane";
 
@@ -9,8 +9,12 @@ export class FogLayer extends Layer {
   private routes: Route[];
   private map: LeafletMap | null = null;
   private canvas = document.createElement("canvas");
+  private dots: RoutePoint[] = [];
 
-  constructor(routes: Route[]) {
+  constructor(
+    routes: Route[],
+    private mode: FogMode = "age",
+  ) {
     super({ pane: FOG_PANE });
     this.routes = routes;
   }
@@ -35,8 +39,9 @@ export class FogLayer extends Layer {
     return this;
   }
 
-  setRoutes(routes: Route[]): void {
+  setRoutes(routes: Route[], dots: RoutePoint[] = []): void {
     this.routes = routes;
+    this.dots = dots;
     this.redraw();
   }
 
@@ -65,6 +70,8 @@ export class FogLayer extends Layer {
       Date.now(),
       (lat, lng) => map.latLngToContainerPoint([lat, lng]),
       metresPerPixel,
+      this.mode,
+      this.dots,
     );
   };
 }

@@ -1,0 +1,88 @@
+import React from "react";
+
+import { FogOverlay } from "../fog/FogOverlay";
+import { type Route } from "../routes/route";
+import { Icon } from "../ui/Icon";
+import { useReplay } from "./useReplay";
+
+const formatElapsed = (elapsed: number): string => {
+  const totalSeconds = Math.floor(elapsed / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    : `${minutes}:${String(seconds).padStart(2, "0")}`;
+};
+
+interface ReplayModeProps {
+  routes: Route[];
+  onClose: () => void;
+}
+
+export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, onClose }) => {
+  const replay = useReplay(routes);
+  return (
+    <>
+      <FogOverlay routes={replay.routes} mode="replay" dots={replay.dots} />
+      <div className="pointer-events-auto absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[1000] rounded-2xl border border-outline bg-surface px-3 py-2 text-content shadow-lg">
+        {replay.skippedCount > 0 && (
+          <p role="status" className="mb-1 text-center text-xs text-muted">
+            {replay.skippedCount} routes without complete, ordered point times skipped
+          </p>
+        )}
+        <p className="text-center text-sm tabular-nums">
+          {replay.duration === 0
+            ? "No timed duration to replay"
+            : `${formatElapsed(replay.elapsed)} / ${formatElapsed(replay.duration)}`}
+        </p>
+        <div className="grid grid-cols-[3rem_3rem_1fr_3rem] items-center gap-2">
+          <button
+            type="button"
+            className="flex size-12 items-center justify-center rounded-full bg-accent text-on-accent active:brightness-90 disabled:opacity-60"
+            aria-label={replay.isPlaying ? "Pause replay" : "Play replay"}
+            title={replay.isPlaying ? "Pause" : "Play"}
+            disabled={replay.duration === 0}
+            onClick={replay.togglePlaying}
+          >
+            <Icon className="size-5">
+              {replay.isPlaying ? <path d="M9 5v14M15 5v14" /> : <path d="m8 5 11 7-11 7Z" />}
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className="flex size-12 items-center justify-center rounded-full hover:bg-surface-hover active:bg-outline/40"
+            aria-label="Restart replay"
+            title="Restart"
+            onClick={replay.restart}
+          >
+            <Icon className="size-5">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5" />
+            </Icon>
+          </button>
+          <button
+            type="button"
+            className="min-h-12 justify-self-center rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-hover active:bg-outline/40"
+            aria-label="Change replay speed"
+            title="Replay speed"
+            onClick={replay.cycleSpeed}
+          >
+            {replay.speed}×
+          </button>
+          <button
+            type="button"
+            className="flex size-12 items-center justify-center justify-self-end rounded-full hover:bg-surface-hover active:bg-outline/40"
+            aria-label="Close replay"
+            title="Close"
+            onClick={onClose}
+          >
+            <Icon className="size-5">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </Icon>
+          </button>
+        </div>
+      </div>
+    </>
+  );
+};

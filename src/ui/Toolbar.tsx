@@ -28,6 +28,7 @@ interface ToolbarProps {
   selectedRoute: Route | undefined;
   onSelectRoute: (route: Route) => void;
   onCloseSelectedRoute: () => void;
+  onOpenReplay: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -39,6 +40,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   selectedRoute,
   onSelectRoute,
   onCloseSelectedRoute,
+  onOpenReplay,
 }) => {
   const map = useMap();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -156,6 +158,20 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         className={`pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] ${isRouteListOpen ? "hidden" : "grid"}`}
       >
         <div className="pointer-events-auto flex flex-col gap-3 justify-self-start">
+          {!recording.isRecording && (
+            <button
+              type="button"
+              className={`${ROUND_BUTTON} bg-surface text-content enabled:hover:bg-surface-hover`}
+              aria-label="Replay routes"
+              title="Replay"
+              disabled={!recording.isReady || recording.isBusy}
+              onClick={onOpenReplay}
+            >
+              <Icon>
+                <path d="m8 5 11 7-11 7Z" />
+              </Icon>
+            </button>
+          )}
           <button
             type="button"
             className={`${ROUND_BUTTON} ${showRouteLines ? "bg-accent text-on-accent enabled:hover:brightness-110" : "bg-surface text-content enabled:hover:bg-surface-hover"}`}
