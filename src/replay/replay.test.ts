@@ -78,7 +78,7 @@ describe("prepareReplay", () => {
       route([[point(3000), point(1000)]]),
       route([
         [point(1000), point(3000)],
-        [point(2000), point(4000)],
+        [point(1999), point(4000)],
       ]),
       route([]),
       route([[]]),
@@ -88,6 +88,30 @@ describe("prepareReplay", () => {
       duration: 6000,
       skippedCount: invalid.length,
     });
+  });
+
+  it("clamps reversals of up to one second without changing the saved route", () => {
+    const original = route([
+      [point(3000, 1), point(2000, 2), point(4000, 3)],
+      [point(3500, 4), point(6000, 5)],
+    ]);
+    const before = structuredClone(original);
+    const prepared = prepareReplay([original]);
+    expect(prepared.skippedCount).toBe(0);
+    expect(prepared.duration).toBe(3000);
+    expect(prepared.routes[0].segments).toEqual([
+      [point(3000, 1), point(3000, 2), point(4000, 3)],
+      [point(4000, 4), point(6000, 5)],
+    ]);
+    expect(routeAt(prepared.routes[0], 0).dot).toEqual(point(3000, 2));
+    expect(routeAt(prepared.routes[0], 1000).dot).toEqual(point(4000, 4));
+    expect(original).toEqual(before);
+  });
+
+  it("rejects reversals over one second relative to the previous replay time", () => {
+    const justOverLimit = route([[point(3000), point(1999)]]);
+    const cumulative = route([[point(3000), point(2500), point(1999)]]);
+    expect(prepareReplay([justOverLimit, cumulative])).toEqual({ routes: [], duration: 0, skippedCount: 2 });
   });
 
   it("handles routes too large for argument spreading", () => {
