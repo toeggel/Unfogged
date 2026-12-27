@@ -14,7 +14,8 @@
     "preview": "vite preview",
     "test": "vitest",
     "format": "prettier --write .",
-    "check": "tsc --noEmit && vitest run --passWithNoTests && vite build"
+    "prepare": "git config core.hooksPath .githooks",
+    "check": "prettier --check . && tsc --noEmit && vitest run --passWithNoTests && vite build"
   },
   "dependencies": {
     "@capacitor-community/background-geolocation": "^2.0.1",
