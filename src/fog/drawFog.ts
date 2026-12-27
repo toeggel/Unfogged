@@ -7,6 +7,9 @@ export const UNDATED_COLOR = "22, 101, 52";
 export const UNDATED_OPACITY = 0.35;
 export const REVEAL_RADIUS_M = 30;
 export const MIN_CORRIDOR_WIDTH_PX = 4;
+const TRAIL_COLOR = "255, 191, 77";
+const TRAIL_OPACITY = 0.18;
+const TRAIL_BACKGROUND_OPACITY = 0.35;
 
 interface PixelPoint {
   x: number;
@@ -15,7 +18,7 @@ interface PixelPoint {
 
 type ToPixel = (lat: number, lng: number) => PixelPoint;
 
-export type FogMode = "age" | "replay";
+export type FogMode = "age" | "replay" | "trails";
 
 export const drawFog = (
   context: CanvasRenderingContext2D,
@@ -28,7 +31,7 @@ export const drawFog = (
 ): void => {
   context.save();
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
-  context.fillStyle = `rgba(${FOG_COLOR}, ${UNVISITED_OPACITY})`;
+  context.fillStyle = `rgba(${FOG_COLOR}, ${mode === "trails" ? TRAIL_BACKGROUND_OPACITY : UNVISITED_OPACITY})`;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
   context.lineCap = "round";
   context.lineJoin = "round";
@@ -52,10 +55,16 @@ export const drawFog = (
       });
     }
 
-    context.globalCompositeOperation = "destination-out";
-    context.strokeStyle = "#000";
-    context.stroke();
-    context.globalCompositeOperation = "source-over";
+    if (mode === "trails") {
+      context.globalCompositeOperation = "lighter";
+      context.strokeStyle = `rgba(${TRAIL_COLOR}, ${TRAIL_OPACITY})`;
+      context.stroke();
+    } else {
+      context.globalCompositeOperation = "destination-out";
+      context.strokeStyle = "#000";
+      context.stroke();
+      context.globalCompositeOperation = "source-over";
+    }
     if (mode === "age") {
       const time = visitTime(route);
       context.strokeStyle =
@@ -66,7 +75,8 @@ export const drawFog = (
     }
   }
 
-  if (mode === "replay") {
+  if (mode !== "age") {
+    context.globalCompositeOperation = "source-over";
     context.fillStyle = "#f8fafc";
     context.strokeStyle = "#0f172a";
     context.lineWidth = 2;

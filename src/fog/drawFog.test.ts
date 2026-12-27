@@ -58,6 +58,18 @@ describe("drawFog", () => {
     expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 5, 0, Math.PI * 2);
   });
 
+  it("draws overlapping replay routes as dimmed additive trails", () => {
+    const { context, fills, strokes, arcs } = drawing();
+    drawFog(context, [route("first"), route("second")], 2000, toPixel, 1, "trails", [{ lat: 0.5, lng: 0.5 }]);
+    expect(fills).toEqual([`rgba(${FOG_COLOR}, 0.35)`]);
+    expect(strokes).toEqual([
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.18)" },
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.18)" },
+      { operation: "source-over", style: "#0f172a" },
+    ]);
+    expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 5, 0, Math.PI * 2);
+  });
+
   it("fully clears each corridor before repainting normal routes in visit order", () => {
     const { context, strokes } = drawing();
     const oldVisit = 1000;

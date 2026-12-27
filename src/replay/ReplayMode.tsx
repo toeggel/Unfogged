@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 import { FogOverlay } from "../fog/FogOverlay";
 import { type Route } from "../routes/route";
@@ -22,9 +22,10 @@ interface ReplayModeProps {
 
 export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, onClose }) => {
   const replay = useReplay(routes);
+  const [look, setLook] = useState<"unfog" | "trails">("unfog");
   return (
     <>
-      <FogOverlay routes={replay.routes} mode="replay" dots={replay.dots} />
+      <FogOverlay routes={replay.routes} mode={look === "trails" ? "trails" : "replay"} dots={replay.dots} />
       <div className="pointer-events-auto absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[1000] rounded-2xl border border-outline bg-surface px-3 py-2 text-content shadow-lg">
         {replay.skippedCount > 0 && (
           <p role="status" className="mb-1 text-center text-xs text-muted">
@@ -36,6 +37,24 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, onClose }) => {
             ? "No timed duration to replay"
             : `${formatElapsed(replay.elapsed)} / ${formatElapsed(replay.duration)}`}
         </p>
+        <div className="mb-1 flex justify-center gap-1" role="group" aria-label="Replay look">
+          <button
+            type="button"
+            className={`rounded-lg px-3 py-1 text-sm font-medium ${look === "unfog" ? "bg-accent text-on-accent" : "hover:bg-surface-hover"}`}
+            aria-pressed={look === "unfog"}
+            onClick={() => setLook("unfog")}
+          >
+            Unfog
+          </button>
+          <button
+            type="button"
+            className={`rounded-lg px-3 py-1 text-sm font-medium ${look === "trails" ? "bg-accent text-on-accent" : "hover:bg-surface-hover"}`}
+            aria-pressed={look === "trails"}
+            onClick={() => setLook("trails")}
+          >
+            Trails
+          </button>
+        </div>
         <div className="grid grid-cols-[3rem_3rem_1fr_3rem] items-center gap-2">
           <button
             type="button"
