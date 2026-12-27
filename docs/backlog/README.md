@@ -1,6 +1,7 @@
 # Backlog
 
 One file per ticket. This table is the only place for status: `todo`, `blocked` or `done`.
+Keep it sorted by ticket number. Dependencies are prerequisites, not preferred execution order.
 After a long break, use `/resume` for a concise project recap and next step.
 
 | #   | Ticket                                                              | Status | Depends on | Device test |
@@ -24,15 +25,16 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 17  | [Improve code quality and maintainability](17-code-quality.md)      | done   | –          | yes         |
 | 18  | [Cache Gradle dependencies in CI](18-gradle-cache.md)               | done   | –          |             |
 | 19  | [Route safety: GPX files and stable ids](19-route-safety.md)        | done   | –          | yes         |
-| 22  | [Remove zoom snapping](22-smooth-map-zoom.md)                       | done   | –          | yes         |
 | 20  | [Replay: unfogging](20-replay-unfogging.md)                         | todo   | –          | yes         |
 | 21  | [Replay: glowing trails](21-replay-glowing-trails.md)               | todo   | 20         | yes         |
+| 22  | [Remove zoom snapping](22-smooth-map-zoom.md)                       | done   | –          | yes         |
+| 23  | [Isolate map UI interactions](23-map-ui-interactions.md)            | todo   | 20         | yes         |
 
 ## Workflow (for agents)
 
 1. Start from the latest `main` branch. Before switching, stop if the working tree is dirty. Fetch `origin`, switch to `main`, and fast-forward it to `origin/main`; stop if it cannot fast-forward.
 2. Clean up local `tNN-*` branches only when a PR into `main` is merged, its head commit at merge matches the local branch tip, and its merge commit is in the updated `main`. Skip branches checked out in another worktree. Squash merges require `git branch -D` after these checks; never force-delete otherwise. If a check fails or the merged head cannot be verified, keep the branch.
-3. Take the ticket the user names, or else the first `todo` ticket whose dependencies are all `done`. Create branch `tNN-short-name` (e.g. `t04-route-storage`).
+3. Take the ticket the user names, or else the lowest-numbered `todo` ticket whose dependencies are all `done`. Create branch `tNN-short-name` (e.g. `t04-route-storage`).
 4. Read the ticket, [requirements](../mvp/requirements.md), [ADRs](../adr/) and [AGENTS.md](../../AGENTS.md). Do only the ticket's scope.
 5. A ticket is a goal, not a contract. If a simpler way reaches the goal, take it and mention it in the PR.
 6. Follow the [review skill](../../.github/skills/review/SKILL.md), fix findings and review the fixes.
