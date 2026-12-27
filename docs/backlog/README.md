@@ -29,6 +29,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 21  | [Replay: glowing trails](21-replay-glowing-trails.md)               | todo   | 20         | yes         |
 | 22  | [Remove zoom snapping](22-smooth-map-zoom.md)                       | done   | –          | yes         |
 | 23  | [Isolate map UI interactions](23-map-ui-interactions.md)            | todo   | 20         | yes         |
+| 24  | [Move GPX import into routes](24-routes-import.md)                  | done   | –          |             |
 
 ## Workflow (for agents)
 
