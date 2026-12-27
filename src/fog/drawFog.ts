@@ -8,8 +8,7 @@ export const UNDATED_OPACITY = 0.35;
 export const REVEAL_RADIUS_M = 30;
 export const MIN_CORRIDOR_WIDTH_PX = 4;
 const TRAIL_COLOR = "255, 191, 77";
-const TRAIL_OPACITY = 0.18;
-const TRAIL_BACKGROUND_OPACITY = 0.35;
+const TRAIL_BACKGROUND = "#0c0b13";
 
 interface PixelPoint {
   x: number;
@@ -31,16 +30,16 @@ export const drawFog = (
 ): void => {
   context.save();
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
-  context.fillStyle = `rgba(${FOG_COLOR}, ${mode === "trails" ? TRAIL_BACKGROUND_OPACITY : UNVISITED_OPACITY})`;
+  context.fillStyle = mode === "trails" ? TRAIL_BACKGROUND : `rgba(${FOG_COLOR}, ${UNVISITED_OPACITY})`;
   context.fillRect(0, 0, context.canvas.width, context.canvas.height);
   context.lineCap = "round";
   context.lineJoin = "round";
   context.lineWidth = Math.max((2 * REVEAL_RADIUS_M) / metresPerPixel, MIN_CORRIDOR_WIDTH_PX);
 
   const sortedRoutes =
-    mode === "replay"
-      ? routes
-      : [...routes].sort((first, second) => (visitTime(first) ?? -Infinity) - (visitTime(second) ?? -Infinity));
+    mode === "age"
+      ? [...routes].sort((first, second) => (visitTime(first) ?? -Infinity) - (visitTime(second) ?? -Infinity))
+      : routes;
 
   for (const route of sortedRoutes) {
     context.beginPath();
@@ -57,7 +56,11 @@ export const drawFog = (
 
     if (mode === "trails") {
       context.globalCompositeOperation = "lighter";
-      context.strokeStyle = `rgba(${TRAIL_COLOR}, ${TRAIL_OPACITY})`;
+      context.lineWidth = 6;
+      context.strokeStyle = `rgba(${TRAIL_COLOR}, 0.035)`;
+      context.stroke();
+      context.lineWidth = 1;
+      context.strokeStyle = `rgba(${TRAIL_COLOR}, 0.22)`;
       context.stroke();
     } else {
       context.globalCompositeOperation = "destination-out";
@@ -76,16 +79,18 @@ export const drawFog = (
   }
 
   if (mode !== "age") {
-    context.globalCompositeOperation = "source-over";
-    context.fillStyle = "#f8fafc";
+    context.globalCompositeOperation = mode === "trails" ? "lighter" : "source-over";
+    context.fillStyle = mode === "trails" ? `rgba(${TRAIL_COLOR}, 0.7)` : "#f8fafc";
     context.strokeStyle = "#0f172a";
     context.lineWidth = 2;
     for (const point of dots) {
       const pixel = toPixel(point.lat, point.lng);
       context.beginPath();
-      context.arc(pixel.x, pixel.y, 5, 0, Math.PI * 2);
+      context.arc(pixel.x, pixel.y, mode === "trails" ? 1.5 : 5, 0, Math.PI * 2);
       context.fill();
-      context.stroke();
+      if (mode === "replay") {
+        context.stroke();
+      }
     }
   }
 

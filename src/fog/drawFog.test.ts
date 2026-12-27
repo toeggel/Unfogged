@@ -18,7 +18,11 @@ const route = (id: string, endedAt?: number): Route => ({
 });
 
 const drawing = () => {
-  const strokes: { operation: GlobalCompositeOperation; style: string | CanvasGradient | CanvasPattern }[] = [];
+  const strokes: {
+    operation: GlobalCompositeOperation;
+    style: string | CanvasGradient | CanvasPattern;
+    width: number;
+  }[] = [];
   const arcs = vi.fn();
   const fills: (string | CanvasGradient | CanvasPattern)[] = [];
   const context = {
@@ -33,7 +37,12 @@ const drawing = () => {
     lineTo: vi.fn(),
     arc: arcs,
     fill: vi.fn(),
-    stroke: () => strokes.push({ operation: context.globalCompositeOperation, style: context.strokeStyle }),
+    stroke: () =>
+      strokes.push({
+        operation: context.globalCompositeOperation,
+        style: context.strokeStyle,
+        width: context.lineWidth,
+      }),
   } as unknown as CanvasRenderingContext2D;
   return { context, strokes, arcs, fills };
 };
@@ -51,23 +60,52 @@ describe("drawFog", () => {
     const { context, strokes, arcs } = drawing();
     drawFog(context, [route("old", 1000), route("undated")], 2000, toPixel, 1, "replay", [{ lat: 0.5, lng: 0.5 }]);
     expect(strokes).toEqual([
-      { operation: "destination-out", style: "#000" },
-      { operation: "destination-out", style: "#000" },
-      { operation: "source-over", style: "#0f172a" },
+      { operation: "destination-out", style: "#000", width: 60 },
+      { operation: "destination-out", style: "#000", width: 60 },
+      { operation: "source-over", style: "#0f172a", width: 2 },
     ]);
     expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 5, 0, Math.PI * 2);
   });
 
-  it("draws overlapping replay routes as dimmed additive trails", () => {
+  it("draws fine additive trails and small points on an opaque background", () => {
     const { context, fills, strokes, arcs } = drawing();
     drawFog(context, [route("first"), route("second")], 2000, toPixel, 1, "trails", [{ lat: 0.5, lng: 0.5 }]);
-    expect(fills).toEqual([`rgba(${FOG_COLOR}, 0.35)`]);
+    expect(fills).toEqual(["#0c0b13"]);
     expect(strokes).toEqual([
-      { operation: "lighter", style: "rgba(255, 191, 77, 0.18)" },
-      { operation: "lighter", style: "rgba(255, 191, 77, 0.18)" },
-      { operation: "source-over", style: "#0f172a" },
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.035)", width: 6 },
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.22)", width: 1 },
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.035)", width: 6 },
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.22)", width: 1 },
     ]);
-    expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 5, 0, Math.PI * 2);
+    expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 1.5, 0, Math.PI * 2);
+  });
+
+  it("keeps trail widths fixed when zoom changes and preserves segment gaps", () => {
+    const widths = [0.1, 100].map((metresPerPixel) => {
+      const { context, strokes } = drawing();
+      const split = {
+        ...route("split"),
+        segments: [
+          [
+            { lat: 0, lng: 0 },
+            { lat: 1, lng: 1 },
+          ],
+          [
+            { lat: 3, lng: 3 },
+            { lat: 4, lng: 4 },
+          ],
+        ],
+      };
+      drawFog(context, [split], 2000, toPixel, metresPerPixel, "trails");
+      expect(context.moveTo).toHaveBeenCalledTimes(2);
+      expect(context.moveTo).toHaveBeenNthCalledWith(2, 3, 3);
+      expect(context.lineTo).toHaveBeenCalledTimes(2);
+      return strokes.map((stroke) => stroke.width);
+    });
+    expect(widths).toEqual([
+      [6, 1],
+      [6, 1],
+    ]);
   });
 
   it("fully clears each corridor before repainting normal routes in visit order", () => {
@@ -76,10 +114,10 @@ describe("drawFog", () => {
     const newVisit = oldVisit + FADE_DAYS * 24 * 60 * 60 * 1000;
     drawFog(context, [route("new", newVisit), route("old", oldVisit)], newVisit, toPixel, 1);
     expect(strokes).toEqual([
-      { operation: "destination-out", style: "#000" },
-      { operation: "source-over", style: `rgba(${FOG_COLOR}, ${MAX_VISITED_OPACITY})` },
-      { operation: "destination-out", style: "#000" },
-      { operation: "source-over", style: `rgba(${FOG_COLOR}, 0)` },
+      { operation: "destination-out", style: "#000", width: 60 },
+      { operation: "source-over", style: `rgba(${FOG_COLOR}, ${MAX_VISITED_OPACITY})`, width: 60 },
+      { operation: "destination-out", style: "#000", width: 60 },
+      { operation: "source-over", style: `rgba(${FOG_COLOR}, 0)`, width: 60 },
     ]);
   });
 });
