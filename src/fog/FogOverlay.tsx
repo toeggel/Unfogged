@@ -2,12 +2,11 @@ import React, { useEffect, useMemo } from "react";
 import { useMap } from "react-leaflet";
 
 import { type Route, type RoutePoint } from "../routes/route";
-import { type FogMode } from "./drawFog";
-import { FogLayer } from "./FogLayer";
+import { FogLayer, type FogLayerMode } from "./FogLayer";
 
 interface FogOverlayProps {
   routes: Route[];
-  mode?: FogMode;
+  mode?: FogLayerMode;
   dots?: RoutePoint[];
 }
 

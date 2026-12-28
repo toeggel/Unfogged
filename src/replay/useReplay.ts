@@ -18,7 +18,7 @@ interface ReplayState {
 
 export const useReplay = (routes: Route[]): ReplayState => {
   const prepared = useMemo(() => prepareReplay(routes), [routes]);
-  const [clock, setClock] = useState({ elapsed: 0, isPlaying: prepared.duration > 0 });
+  const [clock, setClock] = useState({ elapsed: 0, isPlaying: false });
   const [speed, setSpeed] = useState(300);
   const elapsed = Math.min(clock.elapsed, prepared.duration);
   const isPlaying = clock.isPlaying && elapsed < prepared.duration;

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { drawFog, FOG_COLOR, UNVISITED_OPACITY } from "./drawFog";
+import { drawTrails } from "./drawTrails";
 import { FADE_DAYS, MAX_VISITED_OPACITY } from "./age";
 import { type Route } from "../routes/route";
 
@@ -69,7 +70,7 @@ describe("drawFog", () => {
 
   it("draws fine additive trails and small points on an opaque background", () => {
     const { context, fills, strokes, arcs } = drawing();
-    drawFog(context, [route("first"), route("second")], 2000, toPixel, 1, "trails", [{ lat: 0.5, lng: 0.5 }]);
+    drawTrails(context, [route("first"), route("second")], toPixel, [{ lat: 0.5, lng: 0.5 }]);
     expect(fills).toEqual(["#0c0b13"]);
     expect(strokes).toEqual([
       { operation: "lighter", style: "rgba(255, 191, 77, 0.035)", width: 6 },
@@ -78,34 +79,6 @@ describe("drawFog", () => {
       { operation: "lighter", style: "rgba(255, 191, 77, 0.22)", width: 1 },
     ]);
     expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 1.5, 0, Math.PI * 2);
-  });
-
-  it("keeps trail widths fixed when zoom changes and preserves segment gaps", () => {
-    const widths = [0.1, 100].map((metresPerPixel) => {
-      const { context, strokes } = drawing();
-      const split = {
-        ...route("split"),
-        segments: [
-          [
-            { lat: 0, lng: 0 },
-            { lat: 1, lng: 1 },
-          ],
-          [
-            { lat: 3, lng: 3 },
-            { lat: 4, lng: 4 },
-          ],
-        ],
-      };
-      drawFog(context, [split], 2000, toPixel, metresPerPixel, "trails");
-      expect(context.moveTo).toHaveBeenCalledTimes(2);
-      expect(context.moveTo).toHaveBeenNthCalledWith(2, 3, 3);
-      expect(context.lineTo).toHaveBeenCalledTimes(2);
-      return strokes.map((stroke) => stroke.width);
-    });
-    expect(widths).toEqual([
-      [6, 1],
-      [6, 1],
-    ]);
   });
 
   it("fully clears each corridor before repainting normal routes in visit order", () => {

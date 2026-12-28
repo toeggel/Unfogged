@@ -12,7 +12,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("advances at the selected speed, pauses, restarts, finishes and cancels on unmount in StrictMode", async () => {
+it("starts paused, advances at the selected speed, pauses, restarts, finishes and cancels on unmount in StrictMode", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   let time = 0;
   let frameId = 0;
@@ -54,8 +54,11 @@ it("advances at the selected speed, pauses, restarts, finishes and cancels on un
   const root = createRoot(document.createElement("div"));
   try {
     await act(async () => root.render(React.createElement(React.StrictMode, null, React.createElement(Probe))));
-    expect(callbacks.size).toBe(1);
+    expect(callbacks.size).toBe(0);
+    expect(state().isPlaying).toBe(false);
     expect(state().elapsed).toBe(0);
+    await act(async () => state().togglePlaying());
+    expect(callbacks.size).toBe(1);
     await advance(1000);
     expect(state().elapsed).toBe(300000);
     await act(async () => state().togglePlaying());
