@@ -30,6 +30,7 @@ export const RouteList: React.FC<RouteListProps> = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const routes = useRoutes();
   const hasRecording = recordingInProgress || routes.some((route) => route.recording === true);
   const sortedRoutes = useMemo(
@@ -103,6 +104,7 @@ export const RouteList: React.FC<RouteListProps> = ({
     }
 
     const input = event.currentTarget;
+    setIsImporting(true);
     onMessage(null);
     try {
       const result = await importGpxFiles(files);
@@ -127,6 +129,7 @@ export const RouteList: React.FC<RouteListProps> = ({
       });
     } finally {
       input.value = "";
+      setIsImporting(false);
     }
   };
 
@@ -135,7 +138,7 @@ export const RouteList: React.FC<RouteListProps> = ({
       ref={dialogRef}
       aria-labelledby="route-list-title"
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && !isImporting) {
           onClose();
         }
       }}
@@ -145,7 +148,13 @@ export const RouteList: React.FC<RouteListProps> = ({
         <h1 id="route-list-title" className="text-lg font-semibold">
           Routes
         </h1>
-        <button type="button" className={`${PANEL_BUTTON} px-3 font-medium`} onClick={onClose} autoFocus>
+        <button
+          type="button"
+          className={`${PANEL_BUTTON} px-3 font-medium`}
+          disabled={isImporting}
+          onClick={onClose}
+          autoFocus
+        >
           Close
         </button>
       </header>
@@ -218,7 +227,12 @@ export const RouteList: React.FC<RouteListProps> = ({
         >
           Delete all
         </button>
-        <button type="button" className={`${PANEL_BUTTON} text-sm`} onClick={() => fileInputRef.current?.click()}>
+        <button
+          type="button"
+          className={`${PANEL_BUTTON} text-sm`}
+          disabled={isImporting}
+          onClick={() => fileInputRef.current?.click()}
+        >
           Import GPX
         </button>
         <button
