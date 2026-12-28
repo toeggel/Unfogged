@@ -74,6 +74,9 @@ it("starts paused, advances at the selected speed, pauses, restarts, finishes an
     expect(state().elapsed).toBe(1560000);
     await act(async () => state().restart());
     expect(state().elapsed).toBe(0);
+    expect(state().isPlaying).toBe(false);
+    expect(callbacks.size).toBe(0);
+    await act(async () => state().togglePlaying());
     await advance(1000);
     expect(state().elapsed).toBe(60000);
     await act(async () => state().cycleSpeed());
@@ -95,7 +98,7 @@ it("starts paused, advances at the selected speed, pauses, restarts, finishes an
     routes = originalRoutes;
     await act(async () => root.render(React.createElement(React.StrictMode, null, React.createElement(Probe))));
     await act(async () => state().restart());
-    expect(callbacks.size).toBe(1);
+    expect(callbacks.size).toBe(0);
   } finally {
     await act(async () => root.unmount());
   }

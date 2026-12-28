@@ -41,7 +41,7 @@ export const useReplay = (routes: Route[]): ReplayState => {
   }, [isPlaying, prepared.duration, speed]);
 
   const frames = useMemo(() => prepared.routes.map((route) => routeAt(route, elapsed)), [prepared, elapsed]);
-  const restart = (): void => setClock({ elapsed: 0, isPlaying: prepared.duration > 0 });
+  const restart = (): void => setClock({ elapsed: 0, isPlaying: false });
 
   return {
     elapsed,
@@ -53,7 +53,7 @@ export const useReplay = (routes: Route[]): ReplayState => {
     dots: frames.flatMap((frame) => frame.dot ?? []),
     restart,
     togglePlaying: () => {
-      if (elapsed >= prepared.duration) restart();
+      if (elapsed >= prepared.duration) setClock({ elapsed: 0, isPlaying: true });
       else setClock((current) => ({ ...current, isPlaying: !current.isPlaying }));
     },
     cycleSpeed: () => setSpeed((current) => (current === 60 ? 300 : current === 300 ? 1200 : 60)),
