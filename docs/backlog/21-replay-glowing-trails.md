@@ -10,7 +10,7 @@ Do this only if the owner still wants it after using [20](20-replay-unfogging.md
 
 - Same clock, speeds and `routeAt` as 20. Only the drawing differs.
 - Trails are drawn with additive blending (e.g. `lighter`) and low per-route alpha, so overlap shows as brightness. No edge bundling.
-- Normal map underneath, dimmed if the trails don't stand out. No fog in this look.
+- Solid dark background without a visible map. Fine, fixed-pixel-width gold trails with a faint additive halo and small moving points. No fog in this look.
 - A simple toggle in the replay bar (Unfog / Trails). Make the shared split between the two looks here, not earlier.
 
 ## Acceptance

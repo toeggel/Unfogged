@@ -13,9 +13,23 @@ interface PixelPoint {
   y: number;
 }
 
-type ToPixel = (lat: number, lng: number) => PixelPoint;
+export type ToPixel = (lat: number, lng: number) => PixelPoint;
 
 export type FogMode = "age" | "replay";
+
+export const tracePath = (context: CanvasRenderingContext2D, route: Route, toPixel: ToPixel): void => {
+  context.beginPath();
+  for (const segment of route.segments) {
+    segment.forEach((point, index) => {
+      const pixel = toPixel(point.lat, point.lng);
+      if (index === 0) {
+        context.moveTo(pixel.x, pixel.y);
+      } else {
+        context.lineTo(pixel.x, pixel.y);
+      }
+    });
+  }
+};
 
 export const drawFog = (
   context: CanvasRenderingContext2D,
@@ -35,23 +49,12 @@ export const drawFog = (
   context.lineWidth = Math.max((2 * REVEAL_RADIUS_M) / metresPerPixel, MIN_CORRIDOR_WIDTH_PX);
 
   const sortedRoutes =
-    mode === "replay"
-      ? routes
-      : [...routes].sort((first, second) => (visitTime(first) ?? -Infinity) - (visitTime(second) ?? -Infinity));
+    mode === "age"
+      ? [...routes].sort((first, second) => (visitTime(first) ?? -Infinity) - (visitTime(second) ?? -Infinity))
+      : routes;
 
   for (const route of sortedRoutes) {
-    context.beginPath();
-    for (const segment of route.segments) {
-      segment.forEach((point, index) => {
-        const pixel = toPixel(point.lat, point.lng);
-        if (index === 0) {
-          context.moveTo(pixel.x, pixel.y);
-        } else {
-          context.lineTo(pixel.x, pixel.y);
-        }
-      });
-    }
-
+    tracePath(context, route, toPixel);
     context.globalCompositeOperation = "destination-out";
     context.strokeStyle = "#000";
     context.stroke();
@@ -66,17 +69,15 @@ export const drawFog = (
     }
   }
 
-  if (mode === "replay") {
-    context.fillStyle = "#f8fafc";
-    context.strokeStyle = "#0f172a";
-    context.lineWidth = 2;
-    for (const point of dots) {
-      const pixel = toPixel(point.lat, point.lng);
-      context.beginPath();
-      context.arc(pixel.x, pixel.y, 5, 0, Math.PI * 2);
-      context.fill();
-      context.stroke();
-    }
+  context.fillStyle = "#f8fafc";
+  context.strokeStyle = "#0f172a";
+  context.lineWidth = 2;
+  for (const point of dots) {
+    const pixel = toPixel(point.lat, point.lng);
+    context.beginPath();
+    context.arc(pixel.x, pixel.y, 5, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
   }
 
   context.restore();

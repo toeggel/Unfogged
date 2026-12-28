@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { drawFog, FOG_COLOR, UNVISITED_OPACITY } from "./drawFog";
+import { drawTrails } from "./drawTrails";
 import { FADE_DAYS, MAX_VISITED_OPACITY } from "./age";
 import { type Route } from "../routes/route";
 
@@ -18,7 +19,11 @@ const route = (id: string, endedAt?: number): Route => ({
 });
 
 const drawing = () => {
-  const strokes: { operation: GlobalCompositeOperation; style: string | CanvasGradient | CanvasPattern }[] = [];
+  const strokes: {
+    operation: GlobalCompositeOperation;
+    style: string | CanvasGradient | CanvasPattern;
+    width: number;
+  }[] = [];
   const arcs = vi.fn();
   const fills: (string | CanvasGradient | CanvasPattern)[] = [];
   const context = {
@@ -33,7 +38,12 @@ const drawing = () => {
     lineTo: vi.fn(),
     arc: arcs,
     fill: vi.fn(),
-    stroke: () => strokes.push({ operation: context.globalCompositeOperation, style: context.strokeStyle }),
+    stroke: () =>
+      strokes.push({
+        operation: context.globalCompositeOperation,
+        style: context.strokeStyle,
+        width: context.lineWidth,
+      }),
   } as unknown as CanvasRenderingContext2D;
   return { context, strokes, arcs, fills };
 };
@@ -51,11 +61,24 @@ describe("drawFog", () => {
     const { context, strokes, arcs } = drawing();
     drawFog(context, [route("old", 1000), route("undated")], 2000, toPixel, 1, "replay", [{ lat: 0.5, lng: 0.5 }]);
     expect(strokes).toEqual([
-      { operation: "destination-out", style: "#000" },
-      { operation: "destination-out", style: "#000" },
-      { operation: "source-over", style: "#0f172a" },
+      { operation: "destination-out", style: "#000", width: 60 },
+      { operation: "destination-out", style: "#000", width: 60 },
+      { operation: "source-over", style: "#0f172a", width: 2 },
     ]);
     expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 5, 0, Math.PI * 2);
+  });
+
+  it("draws fine additive trails and small points on an opaque background", () => {
+    const { context, fills, strokes, arcs } = drawing();
+    drawTrails(context, [route("first"), route("second")], toPixel, [{ lat: 0.5, lng: 0.5 }]);
+    expect(fills).toEqual(["#0c0b13"]);
+    expect(strokes).toEqual([
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.035)", width: 6 },
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.22)", width: 1 },
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.035)", width: 6 },
+      { operation: "lighter", style: "rgba(255, 191, 77, 0.22)", width: 1 },
+    ]);
+    expect(arcs).toHaveBeenCalledWith(0.5, 0.5, 1.5, 0, Math.PI * 2);
   });
 
   it("fully clears each corridor before repainting normal routes in visit order", () => {
@@ -64,10 +87,10 @@ describe("drawFog", () => {
     const newVisit = oldVisit + FADE_DAYS * 24 * 60 * 60 * 1000;
     drawFog(context, [route("new", newVisit), route("old", oldVisit)], newVisit, toPixel, 1);
     expect(strokes).toEqual([
-      { operation: "destination-out", style: "#000" },
-      { operation: "source-over", style: `rgba(${FOG_COLOR}, ${MAX_VISITED_OPACITY})` },
-      { operation: "destination-out", style: "#000" },
-      { operation: "source-over", style: `rgba(${FOG_COLOR}, 0)` },
+      { operation: "destination-out", style: "#000", width: 60 },
+      { operation: "source-over", style: `rgba(${FOG_COLOR}, ${MAX_VISITED_OPACITY})`, width: 60 },
+      { operation: "destination-out", style: "#000", width: 60 },
+      { operation: "source-over", style: `rgba(${FOG_COLOR}, 0)`, width: 60 },
     ]);
   });
 });

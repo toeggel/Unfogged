@@ -1,9 +1,12 @@
 import { DomUtil, Layer, latLngBounds, type Map as LeafletMap } from "leaflet";
 
-import { drawFog, type FogMode } from "./drawFog";
+import { drawFog, type FogMode, type ToPixel } from "./drawFog";
+import { drawTrails } from "./drawTrails";
 import { type Route, type RoutePoint } from "../routes/route";
 
 const FOG_PANE = "fogPane";
+
+export type FogLayerMode = FogMode | "trails";
 
 export class FogLayer extends Layer {
   private routes: Route[];
@@ -13,7 +16,7 @@ export class FogLayer extends Layer {
 
   constructor(
     routes: Route[],
-    private mode: FogMode = "age",
+    private mode: FogLayerMode = "age",
   ) {
     super({ pane: FOG_PANE });
     this.routes = routes;
@@ -61,17 +64,15 @@ export class FogLayer extends Layer {
       const points = route.segments.flat();
       return points.length > 0 && bounds.intersects(latLngBounds(points));
     });
+    const context = this.canvas.getContext("2d")!;
+    const toPixel: ToPixel = (lat, lng) => map.latLngToContainerPoint([lat, lng]);
+    if (this.mode === "trails") {
+      drawTrails(context, routes, toPixel, this.dots);
+      return;
+    }
+
     const center = map.containerPointToLatLng([size.x / 2, size.y / 2]);
     const metresPerPixel = map.distance(center, map.containerPointToLatLng([size.x / 2 + 1, size.y / 2]));
-
-    drawFog(
-      this.canvas.getContext("2d")!,
-      routes,
-      Date.now(),
-      (lat, lng) => map.latLngToContainerPoint([lat, lng]),
-      metresPerPixel,
-      this.mode,
-      this.dots,
-    );
+    drawFog(context, routes, Date.now(), toPixel, metresPerPixel, this.mode, this.dots);
   };
 }
