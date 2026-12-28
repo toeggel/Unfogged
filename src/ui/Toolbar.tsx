@@ -1,11 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
-import { latLngBounds } from "leaflet";
 import type { LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
 
 import { type RecordingState } from "../recording/useRecording";
-import { importGpxFiles } from "../routes/import-gpx";
 import { type Route } from "../routes/route";
 import { Icon } from "./Icon";
 import { RecordingStatus } from "./RecordingStatus";
@@ -43,7 +41,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onOpenReplay,
 }) => {
   const map = useMap();
-  const fileInput = useRef<HTMLInputElement>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [isRouteListOpen, setIsRouteListOpen] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
@@ -80,39 +77,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       });
     } finally {
       setIsLocating(false);
-    }
-  };
-
-  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const files = Array.from(event.target.files ?? []);
-    if (files.length === 0) {
-      return;
-    }
-
-    const input = event.currentTarget;
-    setMessage(null);
-    try {
-      const result = await importGpxFiles(files);
-      if (result.routes.length > 0) {
-        map.fitBounds(latLngBounds(result.routes.flatMap((route) => route.segments.flat())), {
-          paddingTopLeft: [32, 32],
-          paddingBottomRight: [32, 224],
-          maxZoom: 16,
-        });
-      }
-
-      setMessage({
-        text: `Imported ${result.addedCount} routes, ${result.duplicateCount} duplicates, ${result.failedFiles} files failed`,
-        isError: result.failedFiles > 0,
-      });
-    } catch (importError) {
-      setMessage({
-        text:
-          importError instanceof Error ? `Could not import routes: ${importError.message}` : "Could not import routes.",
-        isError: true,
-      });
-    } finally {
-      input.value = "";
     }
   };
 
@@ -197,17 +161,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
             </Icon>
           </button>
-          <button
-            type="button"
-            className={`${ROUND_BUTTON} bg-surface text-content enabled:hover:bg-surface-hover`}
-            aria-label="Import GPX"
-            title="Import GPX"
-            onClick={() => fileInput.current?.click()}
-          >
-            <Icon>
-              <path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
-            </Icon>
-          </button>
         </div>
         <button
           type="button"
@@ -252,7 +205,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           recordingInProgress={recording.isRecording || recording.isBusy}
         />
       )}
-      <input ref={fileInput} className="hidden" type="file" multiple onChange={handleImport} />
     </>
   );
 };

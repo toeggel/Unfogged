@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { DomEvent, latLngBounds } from "leaflet";
 import { useMap } from "react-leaflet";
 
+import { importGpxFiles } from "../routes/import-gpx";
 import { visitTime, type Route } from "../routes/route";
 import { deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
 import { saveGpxFile } from "../storage/gpx-files";
@@ -27,7 +28,9 @@ export const RouteList: React.FC<RouteListProps> = ({
 }) => {
   const map = useMap();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const routes = useRoutes();
   const hasRecording = recordingInProgress || routes.some((route) => route.recording === true);
   const sortedRoutes = useMemo(
@@ -94,12 +97,48 @@ export const RouteList: React.FC<RouteListProps> = ({
     }
   };
 
+  const handleImport = async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) {
+      return;
+    }
+
+    const input = event.currentTarget;
+    setIsImporting(true);
+    onMessage(null);
+    try {
+      const result = await importGpxFiles(files);
+      if (result.routes.length > 0) {
+        map.fitBounds(latLngBounds(result.routes.flatMap((route) => route.segments.flat())), {
+          paddingTopLeft: [32, 32],
+          paddingBottomRight: [32, 224],
+          maxZoom: 16,
+        });
+        onClose();
+      }
+
+      onMessage({
+        text: `Imported ${result.addedCount} routes, ${result.duplicateCount} duplicates, ${result.failedFiles} files failed`,
+        isError: result.failedFiles > 0,
+      });
+    } catch (importError) {
+      onMessage({
+        text:
+          importError instanceof Error ? `Could not import routes: ${importError.message}` : "Could not import routes.",
+        isError: true,
+      });
+    } finally {
+      input.value = "";
+      setIsImporting(false);
+    }
+  };
+
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="route-list-title"
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && !isImporting) {
           onClose();
         }
       }}
@@ -109,7 +148,13 @@ export const RouteList: React.FC<RouteListProps> = ({
         <h1 id="route-list-title" className="text-lg font-semibold">
           Routes
         </h1>
-        <button type="button" className={`${PANEL_BUTTON} px-3 font-medium`} onClick={onClose} autoFocus>
+        <button
+          type="button"
+          className={`${PANEL_BUTTON} px-3 font-medium`}
+          disabled={isImporting}
+          onClick={onClose}
+          autoFocus
+        >
           Close
         </button>
       </header>
@@ -185,12 +230,21 @@ export const RouteList: React.FC<RouteListProps> = ({
         <button
           type="button"
           className={`${PANEL_BUTTON} text-sm`}
+          disabled={isImporting}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          Import GPX
+        </button>
+        <button
+          type="button"
+          className={`${PANEL_BUTTON} text-sm`}
           disabled={routes.length === 0 || isExporting || hasRecording}
           onClick={() => handleExport(`unfogged-${new Date().toISOString().slice(0, 10)}.gpx`, routes)}
         >
           Export GPX
         </button>
       </footer>
+      <input ref={fileInputRef} className="hidden" type="file" multiple onChange={handleImport} />
     </dialog>
   );
 };
