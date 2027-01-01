@@ -142,7 +142,7 @@ export const MapScreen: React.FC = () => {
           <ReplayMode routes={routes} overlayRoot={overlayRoot} onClose={() => setReplayOpen(false)} />
         )}
       </MapContainer>
-      <div ref={setOverlayRoot} className="pointer-events-none absolute inset-0 z-[1000]" />
+      <div ref={setOverlayRoot} />
     </main>
   );
 };
