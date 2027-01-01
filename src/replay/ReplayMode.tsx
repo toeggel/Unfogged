@@ -83,7 +83,7 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
             </button>
             <button
               type="button"
-              className="min-h-11 shrink-0 rounded-lg px-2 text-sm font-semibold tabular-nums hover:bg-surface-hover active:bg-outline/40"
+              className="min-h-11 w-14 shrink-0 rounded-lg text-sm font-semibold tabular-nums hover:bg-surface-hover active:bg-outline/40"
               aria-label="Change replay speed"
               title="Replay speed"
               onClick={replay.cycleSpeed}
