@@ -7,7 +7,7 @@ import { visitTime, type Route } from "../routes/route";
 import { deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
 import { saveGpxFile } from "../storage/gpx-files";
 import { Icon } from "./Icon";
-import { PANEL, PANEL_BUTTON, PanelHeader } from "./Panel";
+import { PANEL, PANEL_BUTTON, PanelHeader, useAttributionOnTop } from "./Panel";
 
 interface RouteListProps {
   onClose: () => void;
@@ -36,15 +36,11 @@ export const RouteList: React.FC<RouteListProps> = ({
     [routes],
   );
 
+  useAttributionOnTop();
+
   useEffect(() => {
-    const dialog = dialogRef.current!;
-    dialog.show();
-    const attributionPosition = map.attributionControl.getPosition();
-    map.attributionControl.setPosition("topright");
-    return () => {
-      map.attributionControl.setPosition(attributionPosition);
-    };
-  }, [map]);
+    dialogRef.current!.show();
+  }, []);
 
   const handleSelect = (route: Route): void => {
     const bounds = latLngBounds(route.segments.flat());

@@ -5,7 +5,7 @@ import { FogOverlay } from "../fog/FogOverlay";
 import { type FogLayerMode } from "../fog/FogLayer";
 import { type Route } from "../routes/route";
 import { Icon } from "../ui/Icon";
-import { PANEL, PANEL_BUTTON, PanelHeader } from "../ui/Panel";
+import { PANEL, PanelHeader, useAttributionOnTop } from "../ui/Panel";
 import { useReplay } from "./useReplay";
 
 const formatElapsed = (elapsed: number): string => {
@@ -29,9 +29,13 @@ const LOOKS = [
   { mode: "trails", label: "Trails" },
 ] as const;
 
+const CONTROL =
+  "rounded-full bg-outline/30 focus-visible:outline-offset-2 enabled:hover:bg-outline/50 enabled:active:bg-outline/60 disabled:opacity-50";
+
 export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onClose }) => {
   const replay = useReplay(routes);
   const [mode, setMode] = useState<FogLayerMode>("replay");
+  useAttributionOnTop();
   return (
     <>
       <FogOverlay routes={replay.routes} mode={mode} dots={replay.dots} />
@@ -58,10 +62,10 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
             </p>
           )}
           {replay.duration === 0 && <p className="px-4 pt-2 text-sm">No timed duration to replay</p>}
-          <div className="flex items-center gap-1 px-3 py-2">
+          <div className="flex items-center gap-2 px-3 py-2">
             <button
               type="button"
-              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent active:brightness-90 disabled:opacity-60"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent enabled:hover:brightness-110 enabled:active:brightness-90 disabled:opacity-50"
               aria-label={replay.isPlaying ? "Pause replay" : "Play replay"}
               title={replay.isPlaying ? "Pause" : "Play"}
               disabled={replay.duration === 0}
@@ -73,7 +77,7 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
             </button>
             <button
               type="button"
-              className={`${PANEL_BUTTON} flex size-11 shrink-0 items-center justify-center`}
+              className={`${CONTROL} flex size-11 shrink-0 items-center justify-center`}
               aria-label="Restart replay"
               title="Restart"
               onClick={replay.restart}
@@ -85,19 +89,23 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
             </button>
             <button
               type="button"
-              className={`${PANEL_BUTTON} w-14 shrink-0 text-sm font-semibold tabular-nums`}
+              className={`${CONTROL} h-11 w-16 shrink-0 text-sm font-semibold tabular-nums`}
               aria-label="Change replay speed"
               title="Replay speed"
               onClick={replay.cycleSpeed}
             >
               {replay.speed}×
             </button>
-            <div className="ml-auto flex shrink-0 rounded-lg bg-outline/30 p-0.5" role="group" aria-label="Replay look">
+            <div
+              className="ml-auto flex shrink-0 rounded-full bg-outline/30 p-0.5"
+              role="group"
+              aria-label="Replay look"
+            >
               {LOOKS.map((look) => (
                 <button
                   key={look.mode}
                   type="button"
-                  className={`min-h-10 rounded-md px-2.5 text-sm font-medium ${mode === look.mode ? "bg-accent text-on-accent" : "hover:bg-surface-hover"}`}
+                  className={`min-h-10 rounded-full px-3 text-sm font-medium ${mode === look.mode ? "bg-surface shadow-sm" : "text-muted hover:text-content"}`}
                   aria-pressed={mode === look.mode}
                   onClick={() => setMode(look.mode)}
                 >

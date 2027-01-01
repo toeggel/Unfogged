@@ -10,6 +10,8 @@ Make the replay controls compact and readable, and give the Replay and Routes pa
 - Both use the same header: title left, X close button right.
 - Replay shows time in the header, a progress bar below it, then one row of controls. No seeking.
 - Controls do not shift when the speed changes.
+- Replay controls share one height and shape; only Play uses the accent colour.
+- Panels slide up when opened, unless reduced motion is requested.
 
 ## Acceptance
 
