@@ -35,34 +35,31 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
     <>
       <FogOverlay routes={replay.routes} mode={mode} dots={replay.dots} />
       {createPortal(
-        <div className="pointer-events-auto absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[1000] rounded-2xl border border-outline bg-surface px-3 py-2 text-content shadow-lg">
+        <div className="pointer-events-auto absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[1000] mx-auto max-w-lg rounded-2xl border border-outline bg-surface px-3 py-2 text-content shadow-lg">
           {replay.skippedCount > 0 && (
             <p role="status" className="mb-1 text-center text-xs text-muted">
               {replay.skippedCount} routes without complete, ordered point times skipped
             </p>
           )}
-          <p className="text-center text-sm tabular-nums">
-            {replay.duration === 0
-              ? "No timed duration to replay"
-              : `${formatElapsed(replay.elapsed)} / ${formatElapsed(replay.duration)}`}
-          </p>
-          <div className="mb-1 flex justify-center gap-1" role="group" aria-label="Replay look">
-            {LOOKS.map((look) => (
-              <button
-                key={look.mode}
-                type="button"
-                className={`rounded-lg px-3 py-1 text-sm font-medium ${mode === look.mode ? "bg-accent text-on-accent" : "hover:bg-surface-hover"}`}
-                aria-pressed={mode === look.mode}
-                onClick={() => setMode(look.mode)}
-              >
-                {look.label}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-[3rem_3rem_1fr_3rem] items-center gap-2">
+          {replay.duration === 0 ? (
+            <p className="text-center text-sm">No timed duration to replay</p>
+          ) : (
+            <div className="flex items-center gap-3 px-1">
+              <progress
+                className="h-1.5 min-w-0 flex-1 appearance-none overflow-hidden rounded-full bg-outline/40 [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-accent"
+                aria-label="Replay progress"
+                max={replay.duration}
+                value={replay.elapsed}
+              />
+              <span className="text-sm tabular-nums">
+                {formatElapsed(replay.elapsed)} / {formatElapsed(replay.duration)}
+              </span>
+            </div>
+          )}
+          <div className="mt-1 flex items-center gap-1">
             <button
               type="button"
-              className="flex size-12 items-center justify-center rounded-full bg-accent text-on-accent active:brightness-90 disabled:opacity-60"
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent active:brightness-90 disabled:opacity-60"
               aria-label={replay.isPlaying ? "Pause replay" : "Play replay"}
               title={replay.isPlaying ? "Pause" : "Play"}
               disabled={replay.duration === 0}
@@ -74,7 +71,7 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
             </button>
             <button
               type="button"
-              className="flex size-12 items-center justify-center rounded-full hover:bg-surface-hover active:bg-outline/40"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-hover active:bg-outline/40"
               aria-label="Restart replay"
               title="Restart"
               onClick={replay.restart}
@@ -86,16 +83,29 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
             </button>
             <button
               type="button"
-              className="min-h-12 justify-self-center rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-hover active:bg-outline/40"
+              className="min-h-11 shrink-0 rounded-lg px-2 text-sm font-semibold tabular-nums hover:bg-surface-hover active:bg-outline/40"
               aria-label="Change replay speed"
               title="Replay speed"
               onClick={replay.cycleSpeed}
             >
               {replay.speed}×
             </button>
+            <div className="flex shrink-0 rounded-lg bg-outline/30 p-0.5" role="group" aria-label="Replay look">
+              {LOOKS.map((look) => (
+                <button
+                  key={look.mode}
+                  type="button"
+                  className={`min-h-10 rounded-md px-2.5 text-sm font-medium ${mode === look.mode ? "bg-accent text-on-accent" : "hover:bg-surface-hover"}`}
+                  aria-pressed={mode === look.mode}
+                  onClick={() => setMode(look.mode)}
+                >
+                  {look.label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
-              className="flex size-12 items-center justify-center justify-self-end rounded-full hover:bg-surface-hover active:bg-outline/40"
+              className="ml-auto flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-hover active:bg-outline/40"
               aria-label="Close replay"
               title="Close"
               onClick={onClose}
