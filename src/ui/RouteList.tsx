@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { DomEvent, latLngBounds } from "leaflet";
+import { latLngBounds } from "leaflet";
 import { useMap } from "react-leaflet";
 
 import { importGpxFiles } from "../routes/import-gpx";
@@ -40,8 +40,6 @@ export const RouteList: React.FC<RouteListProps> = ({
 
   useEffect(() => {
     const dialog = dialogRef.current!;
-    DomEvent.disableClickPropagation(dialog);
-    DomEvent.disableScrollPropagation(dialog);
     dialog.show();
     const attributionPosition = map.attributionControl.getPosition();
     map.attributionControl.setPosition("topright");
@@ -142,7 +140,7 @@ export const RouteList: React.FC<RouteListProps> = ({
           onClose();
         }
       }}
-      className="absolute inset-x-0 top-auto bottom-0 z-[1001] mx-auto my-0 flex h-1/2 max-h-none w-full max-w-lg flex-col rounded-t-xl border border-outline bg-surface p-0 text-base text-content shadow-xl"
+      className="pointer-events-auto absolute inset-x-0 top-auto bottom-0 z-[1001] mx-auto my-0 flex h-1/2 max-h-none w-full max-w-lg flex-col rounded-t-xl border border-outline bg-surface p-0 text-base text-content shadow-xl"
     >
       <header className="flex shrink-0 items-center justify-between border-b border-outline px-4 py-2">
         <h1 id="route-list-title" className="text-lg font-semibold">

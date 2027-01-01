@@ -73,6 +73,7 @@ const PositionMarker: React.FC<PositionMarkerProps> = ({ position, shouldFollow,
 
 export const MapScreen: React.FC = () => {
   const [initialView] = useState(getSavedMapView);
+  const [overlayRoot, setOverlayRoot] = useState<HTMLDivElement | null>(null);
   const [location, setLocation] = useState<LatLngLiteral | null>(null);
   const [isFollowing, setIsFollowing] = useState(true);
   const [showRouteLines, setShowRouteLines] = useState(() => localStorage.getItem("show-route-lines") === "true");
@@ -114,31 +115,34 @@ export const MapScreen: React.FC = () => {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <SaveMapView />
-        {replayOpen ? (
-          <ReplayMode routes={routes} onClose={() => setReplayOpen(false)} />
-        ) : (
-          <>
-            <FogOverlay routes={routes} />
-            <RouteLines routes={showRouteLines ? routes : []} highlightedRoute={selectedRoute} />
-            <PositionMarker
-              position={position}
-              shouldFollow={recording.isRecording && isFollowing}
-              onPan={handleMapPan}
-            />
-            <Toolbar
-              onLocationFound={handleLocationFound}
-              showRouteLines={showRouteLines}
-              onToggleRouteLines={handleToggleRouteLines}
-              recording={recording}
-              recordingRoute={recordingRoute}
-              selectedRoute={selectedRoute}
-              onSelectRoute={(route) => setSelectedRouteId(route.id)}
-              onCloseSelectedRoute={() => setSelectedRouteId(undefined)}
-              onOpenReplay={() => setReplayOpen(true)}
-            />
-          </>
+        {!replayOpen && <FogOverlay routes={routes} />}
+        {!replayOpen && <RouteLines routes={showRouteLines ? routes : []} highlightedRoute={selectedRoute} />}
+        {!replayOpen && (
+          <PositionMarker
+            position={position}
+            shouldFollow={recording.isRecording && isFollowing}
+            onPan={handleMapPan}
+          />
+        )}
+        {!replayOpen && overlayRoot && (
+          <Toolbar
+            overlayRoot={overlayRoot}
+            onLocationFound={handleLocationFound}
+            showRouteLines={showRouteLines}
+            onToggleRouteLines={handleToggleRouteLines}
+            recording={recording}
+            recordingRoute={recordingRoute}
+            selectedRoute={selectedRoute}
+            onSelectRoute={(route) => setSelectedRouteId(route.id)}
+            onCloseSelectedRoute={() => setSelectedRouteId(undefined)}
+            onOpenReplay={() => setReplayOpen(true)}
+          />
+        )}
+        {replayOpen && overlayRoot && (
+          <ReplayMode routes={routes} overlayRoot={overlayRoot} onClose={() => setReplayOpen(false)} />
         )}
       </MapContainer>
+      <div ref={setOverlayRoot} className="pointer-events-none absolute inset-0 z-[1000]" />
     </main>
   );
 };
