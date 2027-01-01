@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { DomEvent, latLngBounds } from "leaflet";
+import { latLngBounds } from "leaflet";
 import { useMap } from "react-leaflet";
 
 import { importGpxFiles } from "../routes/import-gpx";
@@ -40,8 +40,6 @@ export const RouteList: React.FC<RouteListProps> = ({
 
   useEffect(() => {
     const dialog = dialogRef.current!;
-    DomEvent.disableClickPropagation(dialog);
-    DomEvent.disableScrollPropagation(dialog);
     dialog.show();
     const attributionPosition = map.attributionControl.getPosition();
     map.attributionControl.setPosition("topright");

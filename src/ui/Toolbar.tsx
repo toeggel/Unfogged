@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Geolocation } from "@capacitor/geolocation";
 import type { LatLngLiteral } from "leaflet";
 import { useMap } from "react-leaflet";
@@ -15,9 +16,10 @@ interface Message {
 }
 
 const ROUND_BUTTON =
-  "flex size-12 items-center justify-center rounded-full border border-outline shadow-lg enabled:active:brightness-90 disabled:opacity-60";
+  "pointer-events-auto flex size-12 items-center justify-center rounded-full border border-outline shadow-lg enabled:active:brightness-90 disabled:opacity-60";
 
 interface ToolbarProps {
+  overlayRoot: HTMLElement;
   onLocationFound: (position: LatLngLiteral) => void;
   showRouteLines: boolean;
   onToggleRouteLines: () => void;
@@ -30,6 +32,7 @@ interface ToolbarProps {
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
+  overlayRoot,
   onLocationFound,
   showRouteLines,
   onToggleRouteLines,
@@ -92,7 +95,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col items-center gap-2 px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         {recording.isRecording && recordingRoute && <RecordingStatus route={recordingRoute} />}
@@ -121,7 +124,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-0 z-[1000] grid-cols-3 items-end px-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] ${isRouteListOpen ? "hidden" : "grid"}`}
       >
-        <div className="pointer-events-auto flex flex-col gap-3 justify-self-start">
+        <div className="pointer-events-none flex flex-col gap-3 justify-self-start">
           {!recording.isRecording && (
             <button
               type="button"
@@ -181,7 +184,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </button>
         <button
           type="button"
-          className={`${ROUND_BUTTON} pointer-events-auto justify-self-end bg-surface text-content enabled:hover:bg-surface-hover`}
+          className={`${ROUND_BUTTON} justify-self-end bg-surface text-content enabled:hover:bg-surface-hover`}
           aria-label="Locate me"
           title="Locate me"
           disabled={isLocating}
@@ -205,6 +208,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           recordingInProgress={recording.isRecording || recording.isBusy}
         />
       )}
-    </>
+    </>,
+    overlayRoot,
   );
 };
