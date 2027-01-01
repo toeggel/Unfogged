@@ -30,7 +30,7 @@ After a long break, use `/resume` for a concise project recap and next step.
 | 22  | [Remove zoom snapping](22-smooth-map-zoom.md)                       | done   | –          | yes         |
 | 23  | [Isolate map UI interactions](23-map-ui-interactions.md)            | done   | 20         | yes         |
 | 24  | [Move GPX import into routes](24-routes-import.md)                  | done   | –          |             |
-| 25  | [Compact replay bar](25-compact-replay-bar.md)                      | done   | 23         | yes         |
+| 25  | [Consistent replay and routes panels](25-compact-replay-bar.md)     | done   | 23         | yes         |
 
 ## Workflow (for agents)
 

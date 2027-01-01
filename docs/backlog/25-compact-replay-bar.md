@@ -1,17 +1,19 @@
-# 25 Compact replay bar
+# 25 Consistent replay and routes panels
 
 ## Goal
 
-Show more of the map during replay and make progress readable at a glance.
+Make the replay controls compact and readable, and give the Replay and Routes panels the same look and feel.
 
 ## Scope
 
-- Limit the replay bar width on wide screens, like the Routes panel.
-- Reduce the bar to two rows: progress with time, then the controls.
-- Show replay progress as a bar. No seeking.
+- Replay and Routes share one bottom-panel style: attached to the bottom, same width, border and shadow.
+- Both use the same header: title left, X close button right.
+- Replay shows time in the header, a progress bar below it, then one row of controls. No seeking.
+- Controls do not shift when the speed changes.
 
 ## Acceptance
 
-- On desktop the replay bar is centered and no wider than the Routes panel.
-- On a 390 px wide phone all controls fit in one row and remain easy to tap.
+- On desktop both panels are centered and equally wide.
+- On a 390 px wide phone all replay controls fit in one row and remain easy to tap.
 - Progress bar and time follow playback and restart. Routes without timed duration still show the existing message.
+- Changing speed does not move other controls.
