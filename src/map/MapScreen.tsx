@@ -101,7 +101,7 @@ export const MapScreen: React.FC = () => {
   const position = recording.isRecording ? (recordingRoute?.segments.at(-1)?.at(-1) ?? null) : location;
 
   return (
-    <main className="relative h-dvh w-screen">
+    <main className="relative h-dvh w-screen overflow-clip">
       <MapContainer
         center={initialView.center}
         zoom={initialView.zoom}
