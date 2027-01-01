@@ -7,9 +7,7 @@ import { visitTime, type Route } from "../routes/route";
 import { deleteAllRoutes, deleteRoute, useRoutes } from "../storage/db";
 import { saveGpxFile } from "../storage/gpx-files";
 import { Icon } from "./Icon";
-
-const PANEL_BUTTON =
-  "min-h-11 rounded-lg px-2 focus-visible:-outline-offset-3 enabled:hover:bg-surface-hover enabled:active:bg-outline/40 disabled:opacity-50";
+import { PANEL, PANEL_BUTTON, PanelHeader, useAttributionOnTop } from "./Panel";
 
 interface RouteListProps {
   onClose: () => void;
@@ -38,15 +36,11 @@ export const RouteList: React.FC<RouteListProps> = ({
     [routes],
   );
 
+  useAttributionOnTop();
+
   useEffect(() => {
-    const dialog = dialogRef.current!;
-    dialog.show();
-    const attributionPosition = map.attributionControl.getPosition();
-    map.attributionControl.setPosition("topright");
-    return () => {
-      map.attributionControl.setPosition(attributionPosition);
-    };
-  }, [map]);
+    dialogRef.current!.show();
+  }, []);
 
   const handleSelect = (route: Route): void => {
     const bounds = latLngBounds(route.segments.flat());
@@ -140,22 +134,15 @@ export const RouteList: React.FC<RouteListProps> = ({
           onClose();
         }
       }}
-      className="absolute inset-x-0 top-auto bottom-0 z-[1001] mx-auto my-0 flex h-1/2 max-h-none w-full max-w-lg flex-col rounded-t-xl border border-outline bg-surface p-0 text-base text-content shadow-xl"
+      className={`${PANEL} top-auto z-[1001] my-0 flex h-1/2 max-h-none flex-col p-0 text-base`}
     >
-      <header className="flex shrink-0 items-center justify-between border-b border-outline px-4 py-2">
-        <h1 id="route-list-title" className="text-lg font-semibold">
-          Routes
-        </h1>
-        <button
-          type="button"
-          className={`${PANEL_BUTTON} px-3 font-medium`}
-          disabled={isImporting}
-          onClick={onClose}
-          autoFocus
-        >
-          Close
-        </button>
-      </header>
+      <PanelHeader
+        id="route-list-title"
+        title="Routes"
+        closeLabel="Close routes"
+        isCloseDisabled={isImporting}
+        onClose={onClose}
+      />
       {sortedRoutes.length === 0 ? (
         <p className="p-4">No routes yet.</p>
       ) : (

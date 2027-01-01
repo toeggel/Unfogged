@@ -5,6 +5,7 @@ import { FogOverlay } from "../fog/FogOverlay";
 import { type FogLayerMode } from "../fog/FogLayer";
 import { type Route } from "../routes/route";
 import { Icon } from "../ui/Icon";
+import { PANEL, PanelHeader, useAttributionOnTop } from "../ui/Panel";
 import { useReplay } from "./useReplay";
 
 const formatElapsed = (elapsed: number): string => {
@@ -28,41 +29,43 @@ const LOOKS = [
   { mode: "trails", label: "Trails" },
 ] as const;
 
+const CONTROL =
+  "rounded-full bg-outline/30 focus-visible:outline-offset-2 enabled:hover:bg-outline/50 enabled:active:bg-outline/60 disabled:opacity-50";
+
 export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onClose }) => {
   const replay = useReplay(routes);
   const [mode, setMode] = useState<FogLayerMode>("replay");
+  useAttributionOnTop();
   return (
     <>
       <FogOverlay routes={replay.routes} mode={mode} dots={replay.dots} />
       {createPortal(
-        <div className="pointer-events-auto absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-[1000] rounded-2xl border border-outline bg-surface px-3 py-2 text-content shadow-lg">
+        <div className={`${PANEL} z-[1000] pb-[env(safe-area-inset-bottom)]`}>
+          <PanelHeader title="Replay" closeLabel="Close replay" onClose={onClose}>
+            {replay.duration > 0 && (
+              <span className="text-sm tabular-nums">
+                {formatElapsed(replay.elapsed)} / {formatElapsed(replay.duration)}
+              </span>
+            )}
+          </PanelHeader>
+          {replay.duration > 0 && (
+            <progress
+              className="block h-1 w-full appearance-none bg-outline/40 [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-accent"
+              aria-label="Replay progress"
+              max={replay.duration}
+              value={replay.elapsed}
+            />
+          )}
           {replay.skippedCount > 0 && (
-            <p role="status" className="mb-1 text-center text-xs text-muted">
+            <p role="status" className="px-4 pt-2 text-sm text-muted">
               {replay.skippedCount} routes without complete, ordered point times skipped
             </p>
           )}
-          <p className="text-center text-sm tabular-nums">
-            {replay.duration === 0
-              ? "No timed duration to replay"
-              : `${formatElapsed(replay.elapsed)} / ${formatElapsed(replay.duration)}`}
-          </p>
-          <div className="mb-1 flex justify-center gap-1" role="group" aria-label="Replay look">
-            {LOOKS.map((look) => (
-              <button
-                key={look.mode}
-                type="button"
-                className={`rounded-lg px-3 py-1 text-sm font-medium ${mode === look.mode ? "bg-accent text-on-accent" : "hover:bg-surface-hover"}`}
-                aria-pressed={mode === look.mode}
-                onClick={() => setMode(look.mode)}
-              >
-                {look.label}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-[3rem_3rem_1fr_3rem] items-center gap-2">
+          {replay.duration === 0 && <p className="px-4 pt-2 text-sm">No timed duration to replay</p>}
+          <div className="flex items-center gap-2 px-3 py-2">
             <button
               type="button"
-              className="flex size-12 items-center justify-center rounded-full bg-accent text-on-accent active:brightness-90 disabled:opacity-60"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent enabled:hover:brightness-110 enabled:active:brightness-90 disabled:opacity-50"
               aria-label={replay.isPlaying ? "Pause replay" : "Play replay"}
               title={replay.isPlaying ? "Pause" : "Play"}
               disabled={replay.duration === 0}
@@ -74,7 +77,7 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
             </button>
             <button
               type="button"
-              className="flex size-12 items-center justify-center rounded-full hover:bg-surface-hover active:bg-outline/40"
+              className={`${CONTROL} flex size-11 shrink-0 items-center justify-center`}
               aria-label="Restart replay"
               title="Restart"
               onClick={replay.restart}
@@ -86,24 +89,30 @@ export const ReplayMode: React.FC<ReplayModeProps> = ({ routes, overlayRoot, onC
             </button>
             <button
               type="button"
-              className="min-h-12 justify-self-center rounded-lg px-3 py-2 text-sm font-semibold hover:bg-surface-hover active:bg-outline/40"
+              className={`${CONTROL} h-11 w-16 shrink-0 text-sm font-semibold tabular-nums`}
               aria-label="Change replay speed"
               title="Replay speed"
               onClick={replay.cycleSpeed}
             >
               {replay.speed}×
             </button>
-            <button
-              type="button"
-              className="flex size-12 items-center justify-center justify-self-end rounded-full hover:bg-surface-hover active:bg-outline/40"
-              aria-label="Close replay"
-              title="Close"
-              onClick={onClose}
+            <div
+              className="ml-auto flex shrink-0 rounded-full bg-outline/30 p-0.5"
+              role="group"
+              aria-label="Replay look"
             >
-              <Icon className="size-5">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </Icon>
-            </button>
+              {LOOKS.map((look) => (
+                <button
+                  key={look.mode}
+                  type="button"
+                  className={`min-h-10 rounded-full px-3 text-sm font-medium ${mode === look.mode ? "bg-surface shadow-sm" : "text-muted hover:text-content"}`}
+                  aria-pressed={mode === look.mode}
+                  onClick={() => setMode(look.mode)}
+                >
+                  {look.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>,
         overlayRoot,
